@@ -1,6 +1,62 @@
 {
   "articles": [
     {
+      "slug": "keystone",
+      "date": "2026-12-06",
+      "category": "Tools",
+      "kicker": "Ubiquiti charges $799 for the box that lets your security cameras understand plain English. A five-day-old open-source project does the same job on a computer you already own — for free.",
+      "title": "Keystone: The Free Virtual AI Key That Gives UniFi Protect Plain-English Search on Your Own Hardware",
+      "summary": "Keystone (seeARMS/keystone) is a free, self-hosted virtual AI Key and AI Port for UniFi Protect: run it on a computer you already own and Protect adopts it like genuine Ubiquiti hardware, unlocking plain-English footage search, sentence-long event descriptions, face and license plate recognition, and smart detections on third-party cameras — all with local open models and no cloud subscription. It replaces the $799 AI Key and the $199 AI Port, runs Find Anything search on CPU alone, and needs only 2-4 GB of RAM for a typical setup. It has 1,143 stars after five days and is the #1 viral breakout on GitHub today. The one-line takeaway: if you already run UniFi Protect, the AI features Ubiquiti sells as hardware are now a free download.",
+      "hook": "Ubiquiti sells the AI in your security cameras as hardware: $799 for an AI Key that adds plain-English search and event descriptions, $199 more for an AI Port that brings the same smarts to third-party cameras. Keystone — 1,143 stars in five days, the #1 viral repo on GitHub today — is free software that takes both boxes' place. Run it on a computer you already own and UniFi Protect adopts it in UniFi Devices exactly like the real thing: type \"red car last night\" into the search bar and get the clips, get \"UPS driver carrying a cardboard box to the front porch\" instead of \"Vehicle detected\", and give your Reolink or Amcrest cameras the smart detections they never shipped with. No vendor firmware, no patched files, no cloud — open models on your own network.",
+      "takeaways": [
+        "Keystone (seeARMS/keystone, Apache 2.0) is a free, self-hosted virtual AI Key and AI Port for UniFi Protect: Protect adopts it in UniFi Devices like genuine Ubiquiti hardware, with no database hacks, patched files, or cloud subscription.",
+        "Find Anything is on by default: plain-English and reference-photo search (\"red Tesla today\", \"person with a backpack last hour\") in Protect's native search bar, backed by a local CLIP model and a PostgreSQL/pgvector database — CPU-only, no extra setup.",
+        "Point it at an Ollama vision model and vague alerts become sentences — \"White sedan driving past on the driveway\" — with multi-moment checks so passing cars are not called parked, and descriptions map to Protect's built-in tags so filters and automations work.",
+        "The optional virtual AI Port gives up to 10 HD third-party ONVIF cameras (Reolink, Amcrest, Nest via Scrypted) native person, vehicle, animal, package, and audio detections, plus zones, line crossing, and loitering — inside Protect.",
+        "Face recognition with Enhance Face, license plate recognition filed under Known Vehicles, and speech-to-text event transcripts are all optional toggles; base search plus AI Port detections run in ~3.5-4.5 GB of RAM (~2 GB with int8) at about 6% CPU for seven 1080p cameras."
+      ],
+      "image": "img/keystone.jpg",
+      "problem": "If you run UniFi Protect, your cameras record beautifully and understand almost nothing. Finding the clip where the red car passed last night means scrubbing timelines by hand; your alerts say \"Vehicle detected\" whether it is a delivery driver, a neighbour, or a bin blowing over. Ubiquiti's answer is hardware: the AI Key at $799 unlocks plain-English search, event descriptions, face and plate recognition on UniFi cameras, and the AI Port at $199 per three HD cameras extends smart detections to third-party cameras. For a homelabber who already has a server idling under the desk, that is a steep tax for software-shaped work — and the features stay locked to Ubiquiti's boxes even though the heavy lifting is just open models: CLIP embeddings, a vision-language model, and a detector. The gap is not capability, it is packaging: the AI your cameras need is a download, sold as a device.",
+      "solution": "Keystone closes the gap by speaking Protect's own language. It advertises itself over Ubiquiti's LAN discovery protocol (UDP 10001), Protect adopts it in UniFi Devices as a virtual AI Key — and optionally a virtual AI Port — and from then on it behaves like the hardware it replaces. The search side is a local CLIP model plus a PostgreSQL/pgvector database that Protect 7.3+ already expects, so Find Anything works out of the box on CPU with no extra setup: type a sentence or drop in a reference photo and get matching clips. Event descriptions come from a vision model you point it at — Ollama, LM Studio, llama.cpp, vLLM, or a hosted API — which reads several moments of each clip, shares context across cameras, and writes the sentence Protect files as the event. The virtual AI Port runs a YOLOX detector over paired ONVIF cameras, so a Reolink or Amcrest gets Protect-native person, vehicle, animal, package, and audio detections, custom zones, line crossing, and loitering. Faces, plates, and speech transcripts are further toggles on the same engine, each writing into Protect's own Faces, Known Vehicles, and event timeline. Install it with Docker Compose, a one-line Proxmox LXC script, a Home Assistant app, an Unraid template, or Homebrew on macOS — and the first start pulls about 1.6 GB of open models, not a single vendor binary.",
+      "benefit": "The benefit is measured in dollars first and in footage second. A Protect household with a spare mini PC or an existing home server gets the $799 feature set for the cost of the electricity, and a mixed-camera household stops paying $199 per three cameras to make its Reolinks smart. Because everything runs on your network, the footage and the embeddings never leave the house — the privacy story is architecture, not a policy page — and because the models are open, the search database is yours: PostgreSQL with pgvector, not a black box. For the team, the pattern is the interesting part: a closed ecosystem's premium tier, reimplemented as a protocol-compatible peer. The same trick — adopt like the vendor's own hardware, add the missing intelligence locally — is a template worth remembering the next time a product gates software behind a box.",
+      "apply": "Check you run UniFi Protect 7.3 or newer (tested on 7.3.74, 7.4.112, and 7.4.114). On a Linux host, the shortest path is Docker Compose: make a folder, pull the compose file and the setup script from the repo, run python3 setup-compose.py, enter your Protect controller's IP, and docker compose up -d. Leave the vision-server URL blank to start with Find Anything search only — it works on CPU right away. Then open UniFi Protect → UniFi Devices and adopt the discovered AI Key (initial credentials ubnt / ubnt; Protect rotates them on adoption). Turn on Basic Understanding under Settings → Intelligence, plus Smart Detections on each camera, and try \"red car today\" in the search bar. When you are ready for sentences instead of tags, point it at an Ollama instance (ollama pull qwen3.5:9b on a GPU host, or the 4b quantised model on a 16 GB Mac) and descriptions arrive in 2-5 seconds a caption. If you add third-party cameras, enable the AI Port in config.yaml, adopt the AI Port the same way, and pair up to 10 HD ONVIF cameras. Keep the dashboard on localhost (127.0.0.1:8088) and read the README's security defaults before exposing anything.",
+      "stats": [
+        {
+          "value": "1,143 stars",
+          "label": "GitHub stars (129 forks, 51 open issues) as of December 6, 2026, per the GitHub repository API read today - #1 viral breakout on GitHub today per Pinrepo (~253 stars/day); created December 1, 2026, pushed December 6, 2026"
+        },
+        {
+          "value": "$799 + $199 replaced",
+          "label": "Ubiquiti's AI Key ($799) and AI Port ($199 per three HD cameras) - Keystone is free Apache 2.0 software that takes both boxes' place, per the README"
+        },
+        {
+          "value": "~6% CPU, 7 cameras",
+          "label": "Base Find Anything + AI Port detections: ~3.5-4.5 GB RAM (~2 GB with int8), about 6% CPU for seven 1080p cameras on an Intel Core Ultra 5 - per the README sizing table"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What the sizing numbers actually mean for a home server",
+          "body": "The README's sizing table is unusually honest, and it is what makes this a homelab project rather than a demo. Find Anything search and AI Port detections — the core — run on CPU in roughly 3.5-4.5 GB of RAM, or about 2 GB if you switch the CLIP embeddings to int8 quantisation, at roughly 6% CPU for seven 1080p cameras on an Intel Core Ultra 5. A Raspberry Pi or N100 mini PC with 2-3 GB works for search and a few cameras; 4 GB and 2-4 cores is comfortable for about seven HD third-party cameras; 8 GB is the recommendation only if you turn on faces, plates, speech, and Enhance Face all at once. The only part that wants a GPU is event descriptions: a discrete card with 6-12 GB of VRAM writes a caption in 2-5 seconds with qwen3.5:9b, an integrated GPU takes about 20-25 seconds, and without a GPU you can use a hosted API or skip descriptions entirely. The first start downloads about 1.6 GB of models. Google Coral is not supported — the ONNX models do not fit its ~8 MB memory — and the README says so plainly instead of letting you find out."
+        },
+        {
+          "heading": "The fine print before you install it",
+          "body": "First, this is five days old: the repo was created December 1, 2026 and the latest release, v0.1.9, landed December 5. Ten releases in five days means fast fixes and a moving target — pin a version (KEYSTONE_IMAGE_TAG) rather than tracking latest on a box you depend on. Second, it is unofficial and not affiliated with Ubiquiti: it works by speaking Protect's adoption protocol, and Ubiquiti could change that protocol in a future Protect release — the README is explicit that no vendor firmware, proprietary binaries, or vendor model weights are included, which keeps the legal boundary clean but does not guarantee the next Protect update still adopts it. Third, the security defaults are good but need reading: PostgreSQL restricts its admin account to loopback and Protect's account to your controller's IP over TLS, Keystone runs as a non-root user, and the status dashboard binds to localhost by default — keep it that way, and change the ubnt/ubnt adoption credentials promptly if adoption does not rotate them. Fourth, face recognition downloads InsightFace weights, which carry their own licence terms — check them before enabling faces. Finally, we have not installed or run Keystone hands-on; the features, commands, and numbers above are from the README and the GitHub repository API as read December 6, 2026, with the viral-trending figure from Pinrepo's daily board."
+        }
+      ],
+      "checklist": [
+        "Confirm you run UniFi Protect 7.3 or newer (tested on 7.3.74, 7.4.112, 7.4.114).",
+        "Install with Docker Compose, the Proxmox one-liner, the Home Assistant app, Unraid, or Homebrew — leave the vision URL blank to start with Find Anything search only.",
+        "Adopt the virtual AI Key in UniFi Protect → UniFi Devices, turn on Basic Understanding, and try a plain-English search.",
+        "Add an Ollama vision model for event descriptions when you want sentences instead of tags.",
+        "Enable the virtual AI Port only if you have third-party ONVIF cameras to make smart — up to 10 HD cameras.",
+        "Pin a release version and keep the status dashboard on localhost; read the README's security defaults before exposing anything."
+      ],
+      "caveats": "Star, fork, and open-issue counts (1,143 stars, 129 forks, 51 open issues) are from the GitHub repository API as read on December 6, 2026; the #1-viral and ~253-stars-per-day figures are from Pinrepo's daily viral board for December 6, 2026. The $799 AI Key and $199 AI Port prices, the sizing figures, and the feature descriptions are the project's own README statements, not independently verified. The project is five days old and unofficial — not affiliated with or endorsed by Ubiquiti — and its adoption method depends on Protect's current protocol. We have not installed or run Keystone hands-on.",
+      "source_name": "seeARMS/keystone on GitHub (README) and Pinrepo viral board, December 6, 2026",
+      "source_url": "https://github.com/seeARMS/keystone"
+    },
+    {
       "slug": "openworker",
       "date": "2026-12-05",
       "category": "Tools",
@@ -7852,5 +7908,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-05T08:22:00-06:00"
+  "generated_at": "2026-12-06T08:22:00-06:00"
 }
