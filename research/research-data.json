@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "nanolize",
+      "date": "2026-12-11",
+      "category": "Tools",
+      "kicker": "Agent tooling — shrink the codebase your agent re-reads",
+      "title": "nanolize: Rewrite the Repo at Half the Tokens, Keep the Behavior Frozen",
+      "summary": "Verdict: the most interesting token-economics idea this week, and still author-measured. NVIDIA Labs' nanolize has your existing coding agent rewrite a repository from scratch into a compact nano version that preserves selected behaviors, with the checks frozen before the rewrite starts. The authors report 45.3% fewer code tokens across nine repositories and 58.8% fewer across fourteen more, with every frozen check passing.",
+      "hook": "Your agent pays to re-read bloated code every session. Shrink the code itself.",
+      "takeaways": [
+        "nanolize separates rewriting from verification: behavior checks are strengthened and frozen before any new code is tested.",
+        "Authors report −45.3% code tokens over 9 repos (715/715 checks) and −58.8% over 14 more (603/603).",
+        "The rewrite itself burns agent tokens, so it only pays on code that gets read again and again."
+      ],
+      "image": "img/nanolize.jpg",
+      "problem": "Codebases accumulate years of optional features, compatibility layers, and scattered abstractions, and agent-written code accelerates the growth. That bloat is not just an aesthetic problem anymore. Every time a coding agent reads, edits, or runs the code, it pays for the clutter in prompt tokens, and it pays again next session because nothing about the repository got smaller. Teams usually attack this with context tricks — summaries, indexes, selective loading — which help an agent cope with a bloated repo without ever reducing the bloat itself.",
+      "solution": "nanolize, released by NVIDIA Labs on December 4 under Apache-2.0 with a paper on December 7, attacks the repository instead. You install it once, name a repository, and the coding agent you already use rewrites the code from scratch into a compact nano version. You choose which capabilities to keep — all of them, or a selected subset — and the rewrite is built from a behavioral specification of the original rather than by editing the original down. Runs stay in their own directory on separate branches and never touch your checkout unless you ask.",
+      "benefit": "A smaller behavior-equivalent core cuts every future read, not just one session. The paper's downstream test makes the point concrete: on separate Detectron2 understanding tasks, agents used 36.5% fewer tokens with the rewrite than with the original. That is the compounding shape that matters — a one-time rewrite cost traded against a permanent reduction in the token bill for understanding, modifying, and running the same code, session after session, for every agent and every human who reads it.",
+      "apply": "Pick one small, well-tested repository or module you read often, estimate the rewrite's token bill before starting, and run nanolize on a throwaway branch with a free-tier agent. Compare three numbers against the original: code tokens, frozen-check pass rate, and how the nano version feels to work in. Only if all three hold up does a larger target deserve the same treatment. Never start with the repository you cannot afford to have rewritten badly.",
+      "stats": [
+        {
+          "value": "−45.3%",
+          "label": "code tokens across 9 repositories, authors' measurement"
+        },
+        {
+          "value": "715/715",
+          "label": "frozen behavior checks passing on those 9 repos"
+        },
+        {
+          "value": "−58.8%",
+          "label": "code tokens across 14 more repos in seven languages"
+        },
+        {
+          "value": "−36.5%",
+          "label": "downstream tokens on Detectron2 understanding tasks"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "The design separates two roles that are usually tangled. One side strengthens the original's tests and baseline outputs and freezes them as behavior checks before any new code exists. The other side — your coding agent, working through a plugin or an MCP server — rewrites the repository from scratch against a behavioral specification, keeping either every feature or the subset you selected on a local page before the run. Because the checks were frozen first, the rewrite cannot quietly redefine what correct means to match whatever it produced. That separation is the whole trust mechanism, and it is a good one."
+        },
+        {
+          "heading": "What the numbers actually say",
+          "body": "Across nine open-source repositories including Detectron2, code size in tokens fell 45.3% on average while all 715 frozen checks passed. Across fourteen additional repositories spanning seven languages including C, C++, Rust, and Go, code size fell 58.8% on average with all 603 checks passing — 1,318 of 1,318 across all 23. Read the scope labels honestly: some of the largest reductions, like the selected-scope rewrites, drop unselected features by design, so they are not like-for-like replacements. The full-scope results are the conservative claim, and they are still large."
+        },
+        {
+          "heading": "Why rewriting beats compressing",
+          "body": "The paper's sharpest line of reasoning is that simply compressing line counts does not remove structural clutter. Minified or golfed code is smaller to read once and harder to understand every time after. A from-scratch rewrite against a specification can delete the compatibility layer nobody needs, collapse the abstraction that only existed for a deleted feature, and lay the remaining behavior out in the order a reader would choose today. The savings come from removing structure, not squeezing syntax — which is also why a human benefits, not just the token meter."
+        },
+        {
+          "heading": "Where it fits, and where it does not",
+          "body": "Fit: a vendored dependency your agents read constantly, a legacy module whose behavior is well tested but whose shape is historical accident, or a reference implementation you want agents to understand cheaply. Not fit: code with thin tests, where the frozen checks cannot actually pin the behavior down; code that changes weekly, where the nano copy drifts from the original immediately; and anything where the rewrite's own token bill exceeds the reads it will ever save. The economics are a break-even calculation, and the honest answer for rarely-read code is no."
+        },
+        {
+          "heading": "The risks to price in",
+          "body": "Frozen checks prove the selected behaviors that were checked, not every behavior the original had. Edge cases nobody wrote a check for can vanish silently, and a selected-scope rewrite is explicitly a subset, not a replacement. The rewrite also inherits your agent's judgment: a weak model produces a nano repo that is small and wrong in ways the checks may not catch. And there is a maintenance question with no answer yet — when the original changes, do you re-nanolize, patch the nano copy, or let them diverge? Treat the output as a new codebase you now own, because you do."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Independent replication is the missing piece: every number so far is author-run, on repositories the authors chose. Watch for third-party runs on messy private codebases, for the maintenance story when originals move, and for whether the frozen-check discipline gets borrowed by ordinary refactoring tools. Even if nanolize itself stays niche, rewrite-against-frozen-checks is a pattern worth stealing for any agent-driven cleanup."
+        }
+      ],
+      "checklist": [
+        "Pick one small, well-tested module your agents re-read every session.",
+        "Estimate the rewrite token bill before running anything.",
+        "Run nanolize on a throwaway branch with a free-tier agent; keep your checkout untouched.",
+        "Compare code tokens and frozen-check results against the original.",
+        "Decide the maintenance rule — re-run, patch, or diverge — before adopting the nano copy."
+      ],
+      "caveats": "We have not run nanolize ourselves. All reduction and pass-rate figures are the authors', from their paper and repository, with no independent replication yet. Selected-scope rewrites drop features by design, so their reductions are not like-for-like. Whether the savings survive contact with a messy, weakly tested private codebase is unproven.",
+      "source_name": "NVIDIA Labs — nanolize on GitHub",
+      "source_url": "https://github.com/NVlabs/nanolize"
+    },
+    {
+      "slug": "google-ax",
+      "date": "2026-12-11",
+      "category": "Tools",
+      "kicker": "Agent infrastructure — declare once, run laptop to cluster",
+      "title": "Google AX: Declare an Agent Workload Once, Run It From Laptop to Kubernetes",
+      "summary": "Verdict: the declarative shape agent infrastructure has been missing, in developer preview. Google's AX lets you declare an agent workload once in YAML — Workspace, Gateway, Task — and run the same manifests on a local kind cluster or on GKE, with credentials injected so API keys never enter the sandbox. Version 0.4 is explicitly a preview: pin it, trial it locally, and do not build production on v1alpha1 APIs yet.",
+      "hook": "Same agent manifests on your laptop and your cluster. Keys never enter the sandbox.",
+      "takeaways": [
+        "Three primitives: Workspace (files and snapshot), Gateway (egress allowlist plus credential injection), Task (the sandboxed run).",
+        "Google's walkthrough promotes an Antigravity test-fix task from local kind to GKE, finishing 13 seconds after promote.",
+        "v0.4 developer preview with v1alpha1 APIs that will change; promote does not copy Secrets."
+      ],
+      "image": "img/google-ax.jpg",
+      "problem": "Agent workloads are neither stateless microservices nor run-to-completion batch jobs. They accumulate state in a workspace, need strict isolation because they execute model-chosen code, call out to model APIs and tool servers, and can burn money in a loop if nobody is watching. Most teams assemble this by hand, differently in every environment: one sandbox recipe on a laptop, another on a server, keys copied into each, and no declarative record of what an agent was allowed to reach. The setup works until the second machine, the second agent, or the first incident.",
+      "solution": "AX, Google's open-source Agent Executor, is a declarative orchestrator for agent workloads built on Agent Substrate for sandboxed execution. You describe the workload in YAML manifests and apply them with a kubectl-shaped CLI. A Workspace pre-wires Git repos, MCP servers, and skill packages so every agent starts warm, with a snapshot of the prepared files. A Gateway decides which hosts the agent can reach and injects credentials without the agent ever seeing them. A Task binds image, workspace, gateway, and goal into one sandboxed run that can be suspended and resumed with its workspace intact.",
+      "benefit": "The environment becomes a reviewed artifact instead of a pile of per-machine setup. The same manifests that run on a local kind cluster promote to GKE unchanged, which collapses the classic laptop-versus-cluster divergence that makes agent behavior hard to reproduce. The credential model is the deeper win: the sandbox holds a placeholder while the gateway injects the real key, so a prompt-injected agent cannot exfiltrate a secret it never possessed. Egress allowlists get the same treatment — declared, diffable, and enforced outside the sandbox.",
+      "apply": "Run Google's Antigravity walkthrough locally first: a coding agent fixing a failing test, declared as Workspace, Gateway, and Task, on a local cluster with no cloud spend. Then map one of your own bounded jobs — a test-fix task is the natural shape — onto the same three manifests and check what the sandbox can actually see. If the local run behaves, the promote path to a cluster is the second experiment, not the first.",
+      "stats": [
+        {
+          "value": "v0.4",
+          "label": "developer preview version in Google's December 10 walkthrough"
+        },
+        {
+          "value": "13s",
+          "label": "promoted task finished on GKE after ax promote, Google's example"
+        },
+        {
+          "value": "3",
+          "label": "core manifests: Workspace, Gateway, Task"
+        },
+        {
+          "value": "<$1/hr",
+          "label": "example GKE cluster cost at us-central1 list prices, per Google"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "Everything is an ax.io/v1alpha1 manifest applied with one command. The Workspace names an image, setup steps such as cloning repos, and files to seed, then snapshots the result so tasks start from a prepared state instead of re-cloning every time. The Gateway lists egress rules by hostname and carries the credential injection. The Task states the goal in plain text and binds the workspace and gateway. New tasks start suspended; resuming schedules the actor, and suspending checkpoints it so a later resume continues with the workspace intact. A debug flag enables shelling into the running sandbox to watch the agent work."
+        },
+        {
+          "heading": "The walkthrough, honestly read",
+          "body": "Google's December 10 example uses the Antigravity CLI fixing a failing test in a small Python project. A second probe task demonstrates the security claims: the sandbox holds only a placeholder key, an unlisted host fails to resolve, and each task gets its own copy of the files. Promoted to GKE with ax promote, the task finished 13 seconds later with the same fix, on a cluster Google prices at under a dollar an hour. That is a vendor's own example on a toy task — it proves the mechanics work end to end, not that your workload will behave the same."
+        },
+        {
+          "heading": "Why the Gateway is the interesting part",
+          "body": "Most agent setups hand the sandbox real API keys and rely on the model behaving. AX inverts that: the key lives in a Kubernetes Secret, the gateway injects it into allowed requests, and the agent sees a placeholder. Combined with a hostname allowlist enforced outside the sandbox, the blast radius of a manipulated agent shrinks to the hosts you declared. Placeholder requests still burn quota, so each agent wants its own key — a detail Google's own guidance calls out. This runtime-boundary approach, constrain what the sandbox can reach rather than trusting prompts, is the design idea most worth copying even if you never run AX."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against hand-rolled Docker or VM sandboxes, AX wins on declaration and portability: one manifest set, laptop to cluster, with suspend and resume built in. It loses on maturity and weight: it needs Kubernetes and Agent Substrate, which is a lot of machinery for a team running two agents on one server. Against managed agent platforms, it wins on openness — Apache-2.0, your cluster, your keys — and loses on everything a vendor would operate for you. For short scripts that need no sandbox, files, or credentials, Google itself says skip it."
+        },
+        {
+          "heading": "Preview-grade caveats that change decisions",
+          "body": "AX is in heavy development, and Google warns major breaking changes are likely before a stable release; the v1alpha1 APIs will evolve, so pin the version you test. Promote copies the task, workspace, and gateway but not Secrets, which must be created on the target cluster separately. Debug mode, which enables shell access into the sandbox, must stay off in production. Budgets, sessions, memory management, and trajectory collection are roadmap items, not current capabilities — anyone needing spend limits today still builds them elsewhere."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Whether the v1alpha1 APIs stabilize without losing the three-primitive simplicity, whether budgets and sessions land as first-class manifests, and whether the same declaration runs credibly outside GKE — Google positions AX as portable across its own infrastructure, customer clusters, and on-prem. The pattern to watch is bigger than one runtime: agent workloads getting the declarative treatment Kubernetes gave services, with the gateway as the security boundary."
+        }
+      ],
+      "checklist": [
+        "Run the Antigravity walkthrough on a local kind cluster; no cloud spend.",
+        "Probe the sandbox: confirm only a placeholder key is visible and an unlisted host fails.",
+        "Map one bounded job of your own — a test-fix task — to Workspace, Gateway, and Task manifests.",
+        "Pin v0.4.0 and note every place your manifests depend on v1alpha1 behavior.",
+        "Keep debug mode off anywhere the manifests leave your laptop."
+      ],
+      "caveats": "We have not run AX ourselves. The 13-second promote and under-$1-an-hour cluster figures are Google's own example results, not independent benchmarks. It is a developer preview with breaking changes expected, needs Agent Substrate, and its security model has not been independently audited in anything we read.",
+      "source_name": "Google — AX (Agent Executor) on GitHub",
+      "source_url": "https://github.com/google/ax"
+    },
+    {
+      "slug": "print-ready-lane",
+      "date": "2026-12-11",
+      "category": "Opportunities",
+      "kicker": "Opportunity — interior and cover from one source of truth",
+      "title": "Opportunity: Authors Pay $49–$149 to Fix a Rejected Cover — Regenerate Both Files Together",
+      "summary": "Verdict: a mechanical pain with proven willingness to pay and a fixable root cause. Indie authors pay a flat $49 to fix a rejected print cover, $74.99 per book for automated checks and fixes, and $149 for a finish-my-book package — because interior and cover are made separately and drift apart. A print-ready lane that regenerates both from one manuscript, recomputing the spine on every edit, attacks the drift instead of charging for the rejection.",
+      "hook": "The cover was right until the page count changed. Nobody regenerates both together.",
+      "takeaways": [
+        "A rejected-cover fix is a flat $49, two-day service; automated check-and-fix runs $74.99 per book.",
+        "Reedsy puts about half of interior projects at $475–$1,275, so authors already spend real money here.",
+        "The gap: regenerate interior and full-wrap cover from one source, spine recomputed on every edit."
+      ],
+      "image": "img/print-ready-lane.jpg",
+      "problem": "A print book is two files that must agree to the hundredth of an inch: the interior PDF and the full-wrap cover whose spine width depends on the final page count and paper. They are usually made separately, at different times. Then a late edit adds pages, the spine silently changes, and yesterday's passing cover is rejected today — wrong size, missing bleed, text too close to the trim, or spine text on a book under 79 pages. The same cover can pass on KDP and fail on IngramSpark, whose template and spine calculation differ.",
+      "solution": "The proposed product is a print-ready lane inside a book-writing tool: manuscript in, and out come the KDP and IngramSpark interior PDFs plus matching full-wrap covers, generated together from the same source of truth. Every edit that changes page count recomputes the spine and regenerates the cover automatically, and a preflight check runs before export rather than after rejection. One input, one pair per printer — the files cannot disagree.",
+      "benefit": "Authors already pay to escape this loop, which is the strongest signal an opportunity can have. A flat $49 buys a two-day fix of a rejected cover. SparkPrep charges $74.99 per book for full checks and fixes. CottonPage's finish-my-book package is $149. And the underlying formatting market is larger still: Reedsy says about half its interior projects cost $475 to $1,275. A lane priced as a $29–$49 per-book add-on sits under the fix-it market while removing the rejection instead of repairing it — our pricing proposal, not a tested price.",
+      "apply": "Start with the narrowest honest slice: one trim size, one printer, interior plus full-wrap cover generated from a single manuscript, spine recomputed from the generated page count, preflight before download. Put it in front of authors who have actually been rejected — they are identifiable, vocal, and already paying $49 for the repair — and measure one thing: does the generated pair pass the printer's previewer first time? That pass rate is the product; everything else is packaging.",
+      "stats": [
+        {
+          "value": "$49",
+          "label": "flat fee, two-day fix for a rejected KDP or IngramSpark cover"
+        },
+        {
+          "value": "$74.99",
+          "label": "SparkPrep full checks and fixes, per book"
+        },
+        {
+          "value": "$475–$1,275",
+          "label": "about half of Reedsy interior projects, per Reedsy"
+        },
+        {
+          "value": "79 pages",
+          "label": "below this, a book cannot carry spine text — a classic rejection"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Who hurts, precisely",
+          "body": "The author at upload, at the worst possible moment: book finished, launch announced, and the printer's email says the expected cover size does not match. The causes are almost never artistic. They are measurements — bleed short by an eighth of an inch, text inside the safe margin, a barcode area overlapping artwork, fonts not embedded, template guides left in the file. One cover-fix service lists twelve rejection messages it repairs for the same flat fee, and notes the five measurable problems behind almost every KDP cover rejection. Mechanical causes mean a mechanical cure — a software opportunity, not a services business."
+        },
+        {
+          "heading": "Why checkers and formatters leave the gap open",
+          "body": "The current market splits into three camps, and each starts after the drift has happened. Fix-it services repair the rejected file you send them. Automated checkers like SparkPrep inspect files made elsewhere and tell you, or fix, what is wrong. Formatters and finish-my-book packages such as CottonPage's $149 tier typeset the interior, with cover handling as an adjacent step. All of them treat interior and cover as separate artifacts that must be reconciled. The unoccupied position is upstream: the tool that already holds the manuscript generates both files as one act, so reconciliation never becomes necessary. A checker adding generation, or a formatter adding cover regeneration, could close that gap from either side."
+        },
+        {
+          "heading": "What the lane must actually do",
+          "body": "Four capabilities, in order of difficulty. First, typeset an interior whose page count is known exactly, because everything else derives from it. Second, compute the full-wrap cover per printer — trim, bleed, spine from page count and paper, barcode area kept clear, spine text only when the book is thick enough to carry it. Third, regenerate the pair atomically on every edit, so a changed page count can never leave a stale cover behind. Fourth, preflight both files against each printer's rules before export and show the author the checks, not just a green tick. Correctness, not artistry, is what authors pay to stop failing at."
+        },
+        {
+          "heading": "The honest risks",
+          "body": "Printer rules are a moving target and differ per printer, paper, and trim, so the rule set is a maintenance commitment, not a one-time encoding. Nobody outside the printer can guarantee acceptance — even the $49 fix service says reviewers make the final call — so the promise must be preflight-passed and regenerated-together, never guaranteed-accepted. Authors with designer-made covers will not want a generated one; the lane serves authors whose cover is typographic or template-based, plus a check-and-fix upload for everyone else. Incumbents are moving too: a $74.99 checker is offering a free audit through December 31."
+        },
+        {
+          "heading": "Pricing sketch, untested",
+          "body": "Our proposal: a $29–$49 per-book add-on inside a writing tool, deliberately under the $49 rejected-cover fix and the $74.99 check-and-fix, because the lane prevents the event those services charge to repair. A second lane charges per external upload — bring your own interior and cover, get them checked and regenerated to match — for authors who wrote elsewhere. Both are hypotheses: paying for repairs is documented, paying for prevention is what a trial must prove — sell first to authors who already paid for a fix."
+        },
+        {
+          "heading": "First trial that settles it",
+          "body": "One trim size, KDP only, ten real manuscripts from authors who have been rejected before. Generate the interior and cover pair, run preflight, and have each author upload through the printer's previewer. Measure first-pass acceptance and the exact rejection messages for any failures. If the pair passes cleanly for most, widen to IngramSpark and a second trim. Failures then indict the rule set, not the concept — learned from ten books, not a launch."
+        }
+      ],
+      "checklist": [
+        "Pick one trim size and KDP as the first printer; encode its cover and interior rules.",
+        "Generate interior and full-wrap cover from one manuscript, spine from the generated page count.",
+        "Regenerate the pair atomically on every edit; never export a stale cover.",
+        "Preflight both files before download and show the author each check.",
+        "Trial with ten previously rejected authors and measure first-pass previewer acceptance."
+      ],
+      "caveats": "Prices are as published by the named services when read on December 11, 2026, and change without notice; the Reedsy range is Reedsy's own figure via a comparison page. The print-ready lane, its $29–$49 pricing, and its first-pass acceptance are our untested proposal — no author has validated them. Competitor capabilities were read from their public pages, not audited hands-on, and printer acceptance can never be guaranteed by anyone but the printer.",
+      "source_name": "Cover by Nabin — rejected cover fix",
+      "source_url": "https://www.coverbynabin.com/fix-rejected-cover"
+    },
+    {
       "slug": "impeccable",
       "date": "2026-12-11",
       "category": "Tools",
