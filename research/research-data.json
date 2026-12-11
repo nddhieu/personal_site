@@ -1,6 +1,57 @@
 {
   "articles": [
     {
+      "slug": "impeccable",
+      "date": "2026-12-11",
+      "category": "Tools",
+      "kicker": "You can spot an AI-built page from across the room: Inter for everything, a purple-to-blue gradient, cards nested in cards. Impeccable gives your coding agent the words - and a 62-rule detector - to catch that slop before it ships.",
+      "title": "Impeccable: The 125,000-Star Design Vocabulary That Catches AI Slop Before It Ships",
+      "summary": "Impeccable (pbakaus/impeccable, Apache-2.0) is a free design skill for AI coding agents by Paul Bakaus: 24 commands that steer and review interface work - bolder, quieter, polish, critique, audit - plus a detector of 62 deterministic rules that flags generic AI design tells with no LLM and no API key. One install command (npx impeccable install) sets it up for Claude Code, Codex, Cursor, Copilot, Gemini CLI, OpenCode, and a long list of other agents; /impeccable init writes a PRODUCT.md your later commands read, and an optional design hook scans every UI file your agent edits before it calls the work done. The detector also runs standalone in CI or on a rendered page. It has 125,278 stars, shipped engine-v0.1.43 on December 11, and is strongest on interfaces that already exist. The one-line takeaway: stop telling your agent to make it pop - give it a vocabulary and a reviewer instead.",
+      "hook": "Ask a coding agent for a landing page with no other guidance and you already know what comes back: Inter for everything, a purple-to-blue gradient, gray text on a colored background, a rounded-square icon tile above every heading, cards nested inside cards. The code works. The design announces itself. Impeccable - 125,278 stars, with a fresh engine release today - attacks that exact problem from two sides: it gives you precise words to steer the agent, and it gives the agent a reviewer and a 62-rule slop detector that runs before the work is called done. It is not a new model or a design tool. It is a vocabulary, installed where the code is written.",
+      "takeaways": [
+        "Impeccable (pbakaus/impeccable, Apache-2.0, by Paul Bakaus) is a design skill for coding agents: npx impeccable install from your project root, no account needed, then /impeccable init in your agent.",
+        "It replaces vague feedback with 24 named commands - steer with bolder, quieter, distill, typeset, layout; review with critique (a scored UX review) and audit (accessibility, performance, theming, responsive, ranked P0 to P3); finish with polish and harden.",
+        "A slop detector of 62 deterministic rules flags the generic tells - overused fonts, nested cards, cramped padding, skipped headings - with no LLM and no API key, in your agent via a design hook, in CI via npx impeccable detect, or as a Chrome extension overlay.",
+        "Context is captured once and reused: init reads your code and writes PRODUCT.md, document captures your visual system in DESIGN.md, and every later command reads them, so changes stay on-brand.",
+        "It works across Claude Code, Codex CLI, GitHub Copilot, Gemini CLI, OpenCode, Cursor-class tools and more, shipped engine-v0.1.43 on December 11, 2026, and is strongest pointed at an existing page or component rather than a blank canvas."
+      ],
+      "image": "img/impeccable.jpg",
+      "problem": "Coding agents got good at building interfaces and stayed mediocre at designing them, and the failure mode is always the same. With no guidance beyond make it pop, the agent reaches for the statistical average of every landing page it has seen: one font for everything, a purple-to-blue gradient, pill buttons, icon tiles, nested cards. The result is not broken - it is generic, and generic reads as untrustworthy the moment a real user lands on it. Fixing it by hand means either hiring design review for every agent-built screen, or writing long prompts that still leave the agent guessing what bolder or cleaner means on this page. And because the agent declares the work done when the code compiles, nobody checks the design at all: contrast, heading order, cramped padding, and the slop tells ship together. The bottleneck is not generation. It is vocabulary and review, at the moment of writing.",
+      "solution": "Impeccable installs both into the agent. The vocabulary is 24 commands, each loading a playbook for one move and pointing it at one target: /impeccable bolder the pricing cards, quieter the landing page, polish settings, harden checkout. Two commands review instead of edit: critique scores the design against usability heuristics and ranks what to fix first, and audit checks accessibility, performance, theming, and responsive behavior with findings ranked P0 (blocking) to P3 (polish). Underneath sits the detector: 62 deterministic rules - no LLM, no API key - that flag the known tells plus quality problems like low contrast, tiny text, and skipped headings. It runs three ways: as a design hook that scans every UI file your agent edits and hands findings back before the agent calls the work done, as a CLI in CI (npx impeccable detect src/, with GitHub annotations and SARIF output for code scanning), and as a Chrome extension overlay on any live page. Setup is one command - npx impeccable install detects your coding tools and offers the hook - and /impeccable init reads your code, asks only what it cannot infer, and writes PRODUCT.md; /impeccable document captures your existing visual system in DESIGN.md. A live mode even lets you pick an element in your running dev server and cycle through variants in place, writing the accepted one back to source.",
+      "benefit": "The benefit is that design review stops being a separate, skippable step and becomes part of the agent loop. A solo builder shipping agent-written screens gets a scored critique and a ranked fix list on the exact component they just built, instead of a vague feeling that it looks AI-made. A team gets the detector in CI, where new slop findings annotate the pull request and fail only on what that PR introduced - the same discipline as a linter, applied to taste's most mechanical layer. And because PRODUCT.md and DESIGN.md are committed project files, every agent and every session steers from the same brief instead of re-guessing your audience and brand each time. It is free, Apache-2.0, and agent-agnostic, so adopting it does not mean switching tools. For anyone whose product is judged on how it looks - a reading view, a storefront, a landing page - this is the cheapest design reviewer you will ever install.",
+      "apply": "From your project root, run npx impeccable install, accept the design hook where your tool offers it, reload your coding tool, and run /impeccable init (on Codex, $impeccable init). Answer the few questions it cannot infer - who the product is for, what it must do, the constraints - and commit the PRODUCT.md it writes; run /impeccable document if you already have a visual system to capture. Then start narrow, on an interface that already exists: /impeccable critique the pricing cards beats a whole-page review, and the README is explicit that narrow targets get better results. Steer with one command at a time - bolder, quieter, typeset, layout - and finish with polish before shipping. Add the detector to CI with npx impeccable detect src/ (or point it at your dev server URL for rendered-page rules like contrast), and waive a rule deliberately when it fights your brand - the ignores command records the reason. Two cautions before unattended runs: review the installed hooks, since command hooks can run outside model approval and the first edit may download the engine; and decide on telemetry, which is on by default for the visual-direction catalog and can be turned off with npx impeccable telemetry off.",
+      "stats": [
+        {
+          "value": "125,278 stars",
+          "label": "GitHub stars (7,638 forks, 110 open issues) as of December 11, 2026, per the GitHub repository API read today - created November 16, 2025, pushed December 11, 2026"
+        },
+        {
+          "value": "24 commands, 62 detector rules",
+          "label": "Steer, review, finish, iterate-live, and plan commands, plus a 62-rule deterministic slop detector that needs no LLM and no API key - per the README"
+        },
+        {
+          "value": "engine-v0.1.43, released Dec 11",
+          "label": "Latest engine release as of December 11, 2026, per the GitHub releases API; skill 4.13.8 and extension 1.5.1 shipped December 10, 2026"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What to check before you install it",
+          "body": "First, taste is only partly mechanical: 62 deterministic rules catch the recognizable tells and real quality problems, but they cannot tell you whether a design is right for your product - critique and audit rank fixes, a human still decides. Second, review the design hook before unattended or CI agent runs: the README warns that in Claude Code, installed command hooks run even when you deny the model's own commands, and the first edit can download the engine binary. Third, telemetry is on by default when a new design starts - it fetches visual directions from the impeccable.style catalog and records anonymously which were shown and picked; your project name, files, code, and PRODUCT.md are never sent, per the README, and npx impeccable telemetry off or DO_NOT_TRACK=1 disables it. Live mode is for a local checkout only - do not inject it into a deployed site. Finally, we have not installed or run Impeccable hands-on; the features, commands, and numbers above are from the README and the GitHub repository and releases APIs as read December 11, 2026."
+        }
+      ],
+      "checklist": [
+        "Run npx impeccable install from your project root, accept the design hook, reload your tool, then /impeccable init and commit PRODUCT.md.",
+        "Start narrow on an existing component: /impeccable critique the pricing cards, then steer one command at a time - bolder, quieter, typeset, layout.",
+        "Run /impeccable document to capture your current visual system in DESIGN.md so later commands stay on-brand.",
+        "Add npx impeccable detect src/ to CI, and point it at your dev server URL for rendered-page rules like contrast and tiny text.",
+        "Review the installed hooks before unattended runs, and set telemetry deliberately - npx impeccable telemetry off if you do not want the catalog fetch."
+      ],
+      "caveats": "Star, fork, and issue counts (125,278 stars, 7,638 forks, 110 open issues) are from the GitHub repository API as read on December 11, 2026. Command, rule, hook, and telemetry details are from the project README as read the same day; the before/after example in the README is the author's own comparison. We have not installed or run Impeccable hands-on.",
+      "source_name": "pbakaus/impeccable on GitHub (README, repository and releases APIs), December 11, 2026",
+      "source_url": "https://github.com/pbakaus/impeccable"
+    },
+    {
       "slug": "strata",
       "date": "2026-12-10",
       "category": "Tools",
@@ -8912,5 +8963,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-10T08:22:00-06:00"
+  "generated_at": "2026-12-11T08:22:00-06:00"
 }
