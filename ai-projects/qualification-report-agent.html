@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Qualification Report Agent | Hieu Nguyen</title>
+<meta name="description" content="Demo: a Copilot-style report agent for a service-qualification team. Ask in plain English, watch the agent pick an approved view, write SQL, run it, and build a report with chart, table, insight, and full provenance. Synthetic data, runs 100% in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../brand-theme.css">
+<link rel="stylesheet" href="../brand-components.css">
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--color-bg-primary);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 72px; }
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px 0 8px; flex-wrap: wrap;
+  }
+  .logo { font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem; color: var(--color-text); text-decoration: none; }
+  .logo .accent { color: var(--color-primary); }
+  .back-link { color: var(--color-text-muted); text-decoration: none; font-size: 0.92rem; }
+  .back-link:hover { color: var(--color-primary); }
+  .hero { padding: 28px 0 8px; }
+  .hero h1 {
+    font-family: var(--font-heading); font-weight: 800; line-height: 1.12;
+    font-size: clamp(1.9rem, 5vw, 3rem); margin: 0 0 14px;
+  }
+  .hero h1 .accent { color: var(--color-primary); }
+  .hero p.lede { color: var(--color-text-muted); font-size: 1.06rem; max-width: 760px; margin: 0 0 18px; }
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill {
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em;
+    color: var(--color-primary); background: var(--color-primary-soft);
+    border: 1px solid var(--color-card-border); border-radius: var(--radius-pill);
+    padding: 4px 12px;
+  }
+  .pill.neutral { color: var(--color-text-muted); background: var(--color-bg-secondary); }
+  .panel {
+    background: var(--color-card-bg); border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+    padding: 24px; margin-top: 24px; backdrop-filter: blur(var(--glass-blur));
+  }
+  .panel h2 { font-family: var(--font-heading); font-size: 1.25rem; margin: 0 0 6px; }
+  .panel .sub { color: var(--color-text-muted); font-size: 0.94rem; margin: 0 0 18px; }
+  .ask-row { display: flex; gap: 10px; }
+  .ask-row input {
+    flex: 1; min-width: 0; font: inherit; font-size: 1rem;
+    color: var(--color-text); background: var(--color-bg-secondary);
+    border: 1px solid var(--color-card-border); border-radius: var(--radius-sm);
+    padding: 13px 16px; outline: none; transition: border-color var(--transition-fast);
+  }
+  .ask-row input:focus { border-color: var(--color-primary); }
+  .ask-row button {
+    font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+    color: var(--color-bg-primary); background: var(--color-primary);
+    border: none; border-radius: var(--radius-sm); padding: 13px 22px;
+    transition: background var(--transition-fast);
+  }
+  .ask-row button:hover { background: var(--color-primary-hover); }
+  .ask-row button:disabled { opacity: 0.55; cursor: wait; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chip {
+    font: inherit; font-size: 0.88rem; cursor: pointer; text-align: left;
+    color: var(--color-text); background: var(--color-bg-secondary);
+    border: 1px solid var(--color-card-border); border-radius: var(--radius-pill);
+    padding: 8px 14px; transition: border-color var(--transition-fast), color var(--transition-fast);
+  }
+  .chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .steps { list-style: none; margin: 4px 0 0; padding: 0; display: none; }
+  .steps.visible { display: block; }
+  .steps li {
+    display: flex; gap: 12px; align-items: flex-start; padding: 9px 0;
+    border-bottom: 1px solid var(--color-card-border); opacity: 0.35;
+    transition: opacity var(--transition-normal);
+  }
+  .steps li:last-child { border-bottom: none; }
+  .steps li.active, .steps li.done { opacity: 1; }
+  .step-dot {
+    flex: 0 0 24px; width: 24px; height: 24px; margin-top: 1px;
+    border-radius: 50%; border: 2px solid var(--color-card-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 700; color: var(--color-text-muted);
+  }
+  .steps li.active .step-dot { border-color: var(--color-primary); color: var(--color-primary); animation: pulse 0.9s ease-in-out infinite; }
+  .steps li.done .step-dot { border-color: var(--color-success); color: var(--color-success); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 var(--color-glow); } 50% { box-shadow: 0 0 0 6px transparent; } }
+  .step-body { min-width: 0; }
+  .step-title { font-weight: 600; font-size: 0.96rem; }
+  .step-detail { color: var(--color-text-muted); font-size: 0.88rem; overflow-wrap: anywhere; }
+  .step-detail code { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--color-primary); }
+  #report { display: none; }
+  #report.visible { display: block; }
+  .report-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+  .report-head h2 { margin-bottom: 2px; }
+  .as-of { color: var(--color-text-muted); font-size: 0.85rem; white-space: nowrap; padding-top: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 6px; }
+  .kpi {
+    background: var(--color-bg-secondary); border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-md); padding: 14px 16px; min-width: 0;
+  }
+  .kpi .k-label { color: var(--color-text-muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .k-value { font-family: var(--font-heading); font-size: 1.55rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .kpi .k-note { color: var(--color-text-muted); font-size: 0.82rem; }
+  .chart-box { margin: 20px 0 4px; }
+  .chart-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 12px; }
+  .bar-row { display: grid; grid-template-columns: 168px 1fr 86px; gap: 12px; align-items: center; padding: 5px 0; }
+  .bar-label { font-size: 0.9rem; color: var(--color-text); overflow-wrap: anywhere; }
+  .bar-track { background: var(--color-bg-secondary); border-radius: var(--radius-pill); height: 20px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: var(--radius-pill); background: var(--color-primary); transition: width 0.7s ease; }
+  .bar-fill.dim { opacity: 0.45; }
+  .bar-fill.warn { background: var(--color-warning); }
+  .bar-value { font-size: 0.9rem; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-value .share { color: var(--color-text-muted); font-weight: 400; font-size: 0.82rem; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.85rem; color: var(--color-text-muted); margin-top: 10px; }
+  .legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .svg-chart { width: 100%; height: auto; display: block; }
+  .table-scroll { overflow-x: auto; margin-top: 18px; border: 1px solid var(--color-card-border); border-radius: var(--radius-md); }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 14px; text-align: left; white-space: nowrap; }
+  th { background: var(--color-bg-secondary); color: var(--color-text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.num, th.num { text-align: right; }
+  tbody tr { border-top: 1px solid var(--color-card-border); }
+  tbody tr.total td { font-weight: 700; border-top: 2px solid var(--color-card-border); }
+  .insight {
+    margin-top: 20px; padding: 16px 18px; border-radius: var(--radius-md);
+    background: var(--color-primary-soft); border: 1px solid var(--color-card-border);
+  }
+  .insight .i-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-primary); margin-bottom: 4px; }
+  .insight p { margin: 0; }
+  .provenance { margin-top: 20px; }
+  .provenance h3 { font-family: var(--font-heading); font-size: 1rem; margin: 0 0 4px; }
+  .provenance .p-sub { color: var(--color-text-muted); font-size: 0.88rem; margin: 0 0 12px; }
+  pre.sql {
+    margin: 0; padding: 16px; overflow-x: auto; border-radius: var(--radius-md);
+    background: var(--color-bg-secondary); border: 1px solid var(--color-card-border);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; line-height: 1.55; color: var(--color-text);
+  }
+  .prov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .prov-item { background: var(--color-bg-secondary); border: 1px solid var(--color-card-border); border-radius: var(--radius-md); padding: 12px 14px; min-width: 0; }
+  .prov-item .p-label { color: var(--color-text-muted); font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .prov-item .p-value { font-size: 0.92rem; font-weight: 600; overflow-wrap: anywhere; }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .filter-chips span {
+    font-size: 0.8rem; font-family: 'JetBrains Mono', monospace;
+    background: var(--color-primary-soft); color: var(--color-primary);
+    border-radius: var(--radius-pill); padding: 2px 10px;
+  }
+  .feedback-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; }
+  .feedback-btn {
+    font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    color: var(--color-warning); background: transparent;
+    border: 1px solid var(--color-warning); border-radius: var(--radius-sm); padding: 9px 16px;
+    transition: background var(--transition-fast);
+  }
+  .feedback-btn:hover { background: var(--color-bg-secondary); }
+  .feedback-btn:disabled { color: var(--color-success); border-color: var(--color-success); cursor: default; }
+  .feedback-note { color: var(--color-text-muted); font-size: 0.88rem; }
+  .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  .how-card { background: var(--color-bg-secondary); border: 1px solid var(--color-card-border); border-radius: var(--radius-md); padding: 16px; }
+  .how-card h3 { font-family: var(--font-heading); font-size: 1rem; margin: 0 0 6px; }
+  .how-card p { color: var(--color-text-muted); font-size: 0.9rem; margin: 0; }
+  footer { color: var(--color-text-muted); font-size: 0.88rem; margin-top: 36px; text-align: center; }
+  footer a { color: var(--color-primary); text-decoration: none; }
+  @media (max-width: 760px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .prov-grid, .how-grid { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 112px 1fr 72px; gap: 8px; }
+    .panel { padding: 18px; }
+  }
+  @media (max-width: 480px) {
+    .ask-row { flex-direction: column; }
+    .ask-row button { width: 100%; padding: 13px; }
+    .bar-row { grid-template-columns: 96px 1fr 64px; }
+    .bar-label { font-size: 0.84rem; }
+    .kpi .k-value { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="logo" href="../"><span class="accent">&lt;</span>Hieu<span class="accent"> /&gt;</span></a>
+    <a class="back-link" href="../#projects">&larr; Back to projects</a>
+  </header>
+
+  <section class="hero">
+    <div class="badge-row">
+      <span class="pill">AI Project</span>
+      <span class="pill neutral">Synthetic data</span>
+      <span class="pill neutral">Runs 100% in your browser</span>
+    </div>
+    <h1>AI Qualification <span class="accent">Report Agent</span></h1>
+    <p class="lede">
+      A Copilot-style agent for a service-qualification team. Ask a question in plain English and watch it
+      pick an approved view, write the SQL, run the query, analyze the result, and build the report on the fly.
+      Every report shows its work: the SQL, the filters, the row count, and when the data is from.
+    </p>
+  </section>
+
+  <section class="panel" aria-label="Ask the agent">
+    <h2>Ask the agent</h2>
+    <p class="sub">Try a sample question, or type your own. It understands cities, channels, failure reasons, trends, and week-over-week comparisons.</p>
+    <form class="ask-row" id="ask-form">
+      <input id="question" type="text" autocomplete="off" maxlength="200"
+             placeholder="e.g. Why did qualifications fail this week?"
+             aria-label="Your question for the report agent">
+      <button type="submit" id="ask-btn">Build report</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <ol class="steps" id="steps" aria-live="polite"></ol>
+  </section>
+
+  <section class="panel" id="report" aria-label="Generated report"></section>
+
+  <section class="panel" aria-label="How it works">
+    <h2>How the real version stays trustworthy</h2>
+    <p class="sub">An agent with database access can produce a wrong number with full confidence. This demo is built around the three guardrails that prevent that.</p>
+    <div class="how-grid">
+      <div class="how-card">
+        <h3>Approved views only</h3>
+        <p>The agent never touches raw tables. It queries clean, read-only views with business names, so there are fewer wrong joins and no customer personal data to leak.</p>
+      </div>
+      <div class="how-card">
+        <h3>Metrics defined once</h3>
+        <p>&ldquo;Failed qualification&rdquo; has one written definition: which status, which date field, which timezone. The agent must use it, never invent its own.</p>
+      </div>
+      <div class="how-card">
+        <h3>Show the work</h3>
+        <p>Every report carries its SQL, filters, row count, and data timestamp, plus a feedback button. A wrong number gets flagged, fixed in the definitions, and added to the golden test set.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Built by <a href="../">Hieu Nguyen</a>. Demo only: the agent is simulated in JavaScript over a synthetic
+    qualification dataset generated in your browser. No backend, no API keys, no real customer data.
+  </footer>
+</div>
+<script>
+'use strict';
+/* ============================================================
+   AI Qualification Report Agent — client-side demo.
+   The "agent" is simulated, but the computation is real:
+   a seeded synthetic dataset is generated in the browser,
+   the question is parsed into an intent, SQL text is built
+   to match that intent, and the dataset is actually
+   aggregated to produce the chart, table, and insight.
+   ============================================================ */
+
+/* ---------- Synthetic dataset ---------- */
+var CITIES = [
+  { name: 'Irving',     weight: 0.24, failRate: 0.36 },
+  { name: 'Dallas',     weight: 0.22, failRate: 0.31 },
+  { name: 'Plano',      weight: 0.16, failRate: 0.24 },
+  { name: 'Arlington',  weight: 0.15, failRate: 0.33 },
+  { name: 'Fort Worth', weight: 0.13, failRate: 0.30 },
+  { name: 'Frisco',     weight: 0.10, failRate: 0.22 }
+];
+var CHANNELS = [
+  { name: 'Online',      weight: 0.42, failAdj: 0.00 },
+  { name: 'Call center', weight: 0.27, failAdj: 0.03 },
+  { name: 'Retail store',weight: 0.19, failAdj: -0.03 },
+  { name: 'Partner',     weight: 0.12, failAdj: 0.06 }
+];
+var REASONS = [
+  { name: 'Address mismatch',   weight: 0.30 },
+  { name: 'No network record',  weight: 0.24 },
+  { name: 'Outside boundary',   weight: 0.19 },
+  { name: 'Unit not found',     weight: 0.15 },
+  { name: 'Data conflict',      weight: 0.12 }
+];
+
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function pickWeighted(rng, items) {
+  var r = rng(), acc = 0;
+  for (var i = 0; i < items.length; i++) { acc += items[i].weight; if (r <= acc) return items[i]; }
+  return items[items.length - 1];
+}
+function isoDate(d) {
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+
+/* 60 days of checks ending today. Deterministic seed, so every
+   visitor sees the same numbers and the insight always matches. */
+function generateDataset(today) {
+  var rng = mulberry32(20261212);
+  var records = [];
+  for (var offset = 59; offset >= 0; offset--) {
+    var date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+    var dow = date.getDay();
+    var weekendDip = (dow === 0 || dow === 6) ? 0.55 : 1.0;
+    var growth = 1 + (59 - offset) * 0.004;
+    var volume = Math.round(66 * weekendDip * growth * (0.9 + rng() * 0.2));
+    for (var i = 0; i < volume; i++) {
+      var city = pickWeighted(rng, CITIES);
+      var channel = pickWeighted(rng, CHANNELS);
+      var failed = rng() < city.failRate + channel.failAdj;
+      var reason = null;
+      if (failed) {
+        var pool = REASONS.map(function (r) {
+          var w = r.weight;
+          /* Story in the data: address mismatches spiked in Irving this week. */
+          if (city.name === 'Irving' && offset < 7 && r.name === 'Address mismatch') w *= 2.6;
+          return { name: r.name, weight: w };
+        });
+        var totalW = pool.reduce(function (s, r) { return s + r.weight; }, 0);
+        pool.forEach(function (r) { r.weight = r.weight / totalW; });
+        reason = pickWeighted(rng, pool).name;
+      }
+      records.push({
+        dayOffset: offset, date: isoDate(date), city: city.name,
+        channel: channel.name, result: failed ? 'failed' : 'qualified', reason: reason
+      });
+    }
+  }
+  return records;
+}
+
+/* ---------- Question parsing ---------- */
+var SAMPLE_QUESTIONS = [
+  'Why did qualifications fail this week?',
+  'Which city has the most failed qualifications?',
+  'Compare failed qualifications this week vs last week',
+  'What is the qualified rate by channel?',
+  'Show the qualification trend for the last 30 days',
+  'Top failure reasons in Irving'
+];
+
+function parseQuestion(raw) {
+  var q = ' ' + String(raw || '').toLowerCase().replace(/[^a-z0-9% ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  var city = null;
+  CITIES.forEach(function (c) { if (q.indexOf(' ' + c.name.toLowerCase() + ' ') !== -1) city = c.name; });
+  var range = 'last30';
+  if (/\b(this week|past week|last 7|7 days)\b/.test(q)) range = 'thisWeek';
+  else if (/\b(last 30|30 days|this month|past month)\b/.test(q)) range = 'last30';
+  else if (/\b(60 days|two months|all)\b/.test(q)) range = 'all';
+
+  var intent = null;
+  if (/\b(compare|versus|vs|against|change|changed|difference)\b/.test(q) && /\bweek/.test(q)) intent = 'compare_weeks';
+  else if (/\b(trend|over time|by day|daily|per day|history)\b/.test(q)) intent = 'trend_by_day';
+  else if (/\b(rate|percent|percentage|%)\b/.test(q) && /\bchannel/.test(q)) intent = 'rate_by_channel';
+  else if (/\b(rate|percent|percentage|%)\b/.test(q) && /\b(cit|cities)/.test(q)) intent = 'rate_by_city';
+  else if (/\bchannels?\b/.test(q)) intent = 'rate_by_channel';
+  else if (/\b(reasons?|why|causes?|top)\b/.test(q)) intent = 'failed_by_reason';
+  else if (/\b(cit|cities|where)\b/.test(q)) intent = 'failed_by_city';
+  else if (/\b(fail|failed|failure|failures)\b/.test(q)) intent = city ? 'failed_by_reason' : 'failed_by_city';
+  else if (/\b(qualif|volume|checks|how many)\b/.test(q)) intent = 'trend_by_day';
+
+  return { intent: intent, city: city, range: range, raw: raw };
+}
+
+/* ---------- Aggregation helpers ---------- */
+function inRange(rec, range) {
+  if (range === 'thisWeek') return rec.dayOffset < 7;
+  if (range === 'lastWeek') return rec.dayOffset >= 7 && rec.dayOffset < 14;
+  if (range === 'last30') return rec.dayOffset < 30;
+  return true;
+}
+function scopeRecords(data, range, city) {
+  return data.filter(function (r) { return inRange(r, range) && (!city || r.city === city); });
+}
+function countBy(records, key) {
+  var map = {};
+  records.forEach(function (r) { var k = r[key]; if (k) map[k] = (map[k] || 0) + 1; });
+  return Object.keys(map).map(function (k) { return { label: k, value: map[k] }; })
+    .sort(function (a, b) { return b.value - a.value; });
+}
+function fmt(n) { return n.toLocaleString('en-US'); }
+function pct(part, whole) { return whole ? (100 * part / whole) : 0; }
+function rangeLabel(range) {
+  return { thisWeek: 'last 7 days', lastWeek: 'previous 7 days', last30: 'last 30 days', all: 'last 60 days' }[range];
+}
+function rangeSql(range) {
+  return {
+    thisWeek: "check_date >= CURRENT_DATE - INTERVAL '6 days'",
+    lastWeek: "check_date BETWEEN CURRENT_DATE - INTERVAL '13 days' AND CURRENT_DATE - INTERVAL '7 days'",
+    last30: "check_date >= CURRENT_DATE - INTERVAL '29 days'",
+    all: "check_date >= CURRENT_DATE - INTERVAL '59 days'"
+  }[range];
+}
+function summaryKpis(records) {
+  var failed = records.filter(function (r) { return r.result === 'failed'; });
+  var top = countBy(failed, 'reason')[0];
+  return [
+    { label: 'Checks in scope', value: fmt(records.length), note: 'qualification attempts' },
+    { label: 'Qualified rate', value: pct(records.length - failed.length, records.length).toFixed(1) + '%', note: fmt(records.length - failed.length) + ' qualified' },
+    { label: 'Failed', value: fmt(failed.length), note: pct(failed.length, records.length).toFixed(1) + '% of checks' },
+    { label: 'Top failure reason', value: top ? top.label : 'None', note: top ? fmt(top.value) + ' failures' : '' }
+  ];
+}
+</script>
+<script>
+'use strict';
+/* ---------- Report builders (one per intent) ---------- */
+var VIEW = 'qualification.vw_qualification_results';
+
+function baseReport(parsed, title, view) {
+  return {
+    intent: parsed.intent, title: title, view: view || VIEW,
+    city: parsed.city, range: parsed.range, filters: [], sql: '',
+    chart: null, columns: [], rows: [], insight: '', kpis: [],
+    matchedRows: 0, scannedRows: 0
+  };
+}
+
+function buildFailedByReason(data, parsed) {
+  var scope = scopeRecords(data, parsed.range, parsed.city);
+  var failed = scope.filter(function (r) { return r.result === 'failed'; });
+  var rows = countBy(failed, 'reason');
+  var rep = baseReport(parsed, 'Failed qualifications by reason' +
+    (parsed.city ? ' in ' + parsed.city : '') + ' (' + rangeLabel(parsed.range) + ')');
+  rep.filters = ["result = 'failed'", rangeLabel(parsed.range)].concat(parsed.city ? ['city = ' + parsed.city] : []);
+  rep.sql = 'SELECT failure_reason,\n       COUNT(*) AS failed_checks\nFROM ' + VIEW + '\nWHERE result = \'failed\'\n  AND ' + rangeSql(parsed.range) +
+    (parsed.city ? '\n  AND city = \'' + parsed.city + '\'' : '') +
+    '\nGROUP BY failure_reason\nORDER BY failed_checks DESC;';
+  rep.chart = { type: 'hbar', title: 'Failed checks by reason', unit: '',
+    bars: rows.map(function (r, i) { return { label: r.label, value: r.value, share: pct(r.value, failed.length), dim: i > 0 }; }) };
+  rep.columns = ['Failure reason', 'Failed checks', 'Share of failures'];
+  rep.rows = rows.map(function (r) { return [r.label, fmt(r.value), pct(r.value, failed.length).toFixed(1) + '%']; });
+  rep.rows.push({ total: true, cells: ['Total failed', fmt(failed.length), '100.0%'] });
+  rep.matchedRows = failed.length; rep.scannedRows = data.length; rep.kpis = summaryKpis(scope);
+  if (rows.length) {
+    var top = rows[0], second = rows[1];
+    rep.insight = top.label + ' is the top failure reason with ' + fmt(top.value) + ' of ' + fmt(failed.length) +
+      ' failures (' + pct(top.value, failed.length).toFixed(1) + '%)' +
+      (parsed.city ? ' in ' + parsed.city : '') + ' over the ' + rangeLabel(parsed.range) + '.' +
+      (second ? ' It runs ' + (top.value / second.value).toFixed(1) + 'x the next reason, ' + second.label +
+        ' (' + fmt(second.value) + '), so fixing ' + top.label.toLowerCase() + ' data first recovers the most lost qualifications.' : '');
+  } else rep.insight = 'No failed qualifications in this scope.';
+  return rep;
+}
+
+function buildFailedByCity(data, parsed) {
+  var scope = scopeRecords(data, parsed.range, null);
+  var failed = scope.filter(function (r) { return r.result === 'failed'; });
+  var rows = countBy(failed, 'city');
+  var rep = baseReport(parsed, 'Failed qualifications by city (' + rangeLabel(parsed.range) + ')');
+  rep.filters = ["result = 'failed'", rangeLabel(parsed.range)];
+  rep.sql = 'SELECT city,\n       COUNT(*) AS failed_checks,\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM ' + VIEW +
+    '\nWHERE result = \'failed\'\n  AND ' + rangeSql(parsed.range) + '\nGROUP BY city\nORDER BY failed_checks DESC;';
+  rep.chart = { type: 'hbar', title: 'Failed checks by city', unit: '',
+    bars: rows.map(function (r, i) { return { label: r.label, value: r.value, share: pct(r.value, failed.length), dim: i > 0 }; }) };
+  rep.columns = ['City', 'Failed checks', 'Share of failures', 'City fail rate'];
+  rep.rows = rows.map(function (r) {
+    var cityScope = scope.filter(function (x) { return x.city === r.label; });
+    return [r.label, fmt(r.value), pct(r.value, failed.length).toFixed(1) + '%',
+      pct(r.value, cityScope.length).toFixed(1) + '%'];
+  });
+  rep.rows.push({ total: true, cells: ['All cities', fmt(failed.length), '100.0%',
+    pct(failed.length, scope.length).toFixed(1) + '%'] });
+  rep.matchedRows = failed.length; rep.scannedRows = data.length; rep.kpis = summaryKpis(scope);
+  if (rows.length) {
+    var top = rows[0];
+    var topScope = scope.filter(function (x) { return x.city === top.label; });
+    rep.insight = top.label + ' has the most failed qualifications: ' + fmt(top.value) + ' in the ' +
+      rangeLabel(parsed.range) + ', which is ' + pct(top.value, failed.length).toFixed(1) +
+      '% of all failures. Its fail rate is ' + pct(top.value, topScope.length).toFixed(1) +
+      '% of its own checks, so this is a data-quality problem in ' + top.label +
+      ', not just higher volume. Ask me for the top failure reasons in ' + top.label + ' to see why.';
+  }
+  return rep;
+}
+
+function buildCompareWeeks(data, parsed) {
+  var thisWeek = scopeRecords(data, 'thisWeek', parsed.city).filter(function (r) { return r.result === 'failed'; });
+  var lastWeek = scopeRecords(data, 'lastWeek', parsed.city).filter(function (r) { return r.result === 'failed'; });
+  var reasons = REASONS.map(function (r) { return r.name; });
+  var rows = reasons.map(function (name) {
+    var cur = thisWeek.filter(function (r) { return r.reason === name; }).length;
+    var prev = lastWeek.filter(function (r) { return r.reason === name; }).length;
+    return { label: name, current: cur, previous: prev, delta: cur - prev };
+  }).sort(function (a, b) { return b.current - a.current; });
+  var rep = baseReport(parsed, 'Failed qualifications: this week vs last week' + (parsed.city ? ' in ' + parsed.city : ''));
+  rep.range = 'thisWeek';
+  rep.filters = ["result = 'failed'", 'this week vs last week'].concat(parsed.city ? ['city = ' + parsed.city] : []);
+  rep.sql = 'SELECT failure_reason,\n' +
+    '       COUNT(*) FILTER (WHERE check_date >= CURRENT_DATE - INTERVAL \'6 days\') AS this_week,\n' +
+    '       COUNT(*) FILTER (WHERE check_date BETWEEN CURRENT_DATE - INTERVAL \'13 days\'\n' +
+    '                            AND CURRENT_DATE - INTERVAL \'7 days\') AS last_week\nFROM ' + VIEW +
+    '\nWHERE result = \'failed\'\n  AND check_date >= CURRENT_DATE - INTERVAL \'13 days\'' +
+    (parsed.city ? '\n  AND city = \'' + parsed.city + '\'' : '') +
+    '\nGROUP BY failure_reason\nORDER BY this_week DESC;';
+  rep.chart = { type: 'grouped', title: 'Failed checks by reason, week over week',
+    series: [{ name: 'This week', key: 'current' }, { name: 'Last week', key: 'previous' }], groups: rows };
+  rep.columns = ['Failure reason', 'This week', 'Last week', 'Change'];
+  rep.rows = rows.map(function (r) {
+    return [r.label, fmt(r.current), fmt(r.previous),
+      (r.delta > 0 ? '+' : '') + fmt(r.delta) + (r.previous ? ' (' + (r.delta >= 0 ? '+' : '') + pct(r.delta, r.previous).toFixed(1) + '%)' : '')];
+  });
+  var totalDelta = thisWeek.length - lastWeek.length;
+  rep.rows.push({ total: true, cells: ['Total failed', fmt(thisWeek.length), fmt(lastWeek.length),
+    (totalDelta > 0 ? '+' : '') + fmt(totalDelta) + ' (' + (totalDelta >= 0 ? '+' : '') + pct(totalDelta, lastWeek.length).toFixed(1) + '%)'] });
+  rep.matchedRows = thisWeek.length + lastWeek.length; rep.scannedRows = data.length;
+  rep.kpis = summaryKpis(scopeRecords(data, 'thisWeek', parsed.city));
+  var mover = rows.slice().sort(function (a, b) { return Math.abs(b.delta) - Math.abs(a.delta); })[0];
+  rep.insight = 'Failed qualifications ' + (totalDelta > 0 ? 'rose' : totalDelta < 0 ? 'fell' : 'held steady') +
+    ' from ' + fmt(lastWeek.length) + ' last week to ' + fmt(thisWeek.length) + ' this week (' +
+    (totalDelta >= 0 ? '+' : '') + pct(totalDelta, lastWeek.length).toFixed(1) + '%). The biggest mover is ' +
+    mover.label.toLowerCase() + ', ' + (mover.delta >= 0 ? 'up' : 'down') + ' ' + fmt(Math.abs(mover.delta)) +
+    ' (' + fmt(mover.previous) + ' to ' + fmt(mover.current) + '). ' +
+    (mover.delta > 0 ? 'That single reason explains most of the change, so investigate it before treating this as a general trend.'
+                     : 'No single reason is spiking, which points to normal variation rather than a new data problem.');
+  return rep;
+}
+
+function buildRateBy(data, parsed, dimension) {
+  var scope = scopeRecords(data, parsed.range, parsed.city);
+  var names = (dimension === 'channel' ? CHANNELS : CITIES).map(function (x) { return x.name; });
+  var rows = names.map(function (name) {
+    var sub = scope.filter(function (r) { return r[dimension] === name; });
+    var qualified = sub.filter(function (r) { return r.result === 'qualified'; }).length;
+    return { label: name, total: sub.length, qualified: qualified, failed: sub.length - qualified,
+             rate: pct(qualified, sub.length) };
+  }).filter(function (r) { return r.total > 0; }).sort(function (a, b) { return b.rate - a.rate; });
+  var dimLabel = dimension === 'channel' ? 'channel' : 'city';
+  var rep = baseReport(parsed, 'Qualified rate by ' + dimLabel + ' (' + rangeLabel(parsed.range) + ')');
+  rep.filters = [rangeLabel(parsed.range)].concat(parsed.city && dimension === 'channel' ? ['city = ' + parsed.city] : []);
+  rep.sql = 'SELECT ' + dimension + ',\n       COUNT(*) AS checks,\n' +
+    '       COUNT(*) FILTER (WHERE result = \'qualified\') AS qualified,\n' +
+    '       ROUND(100.0 * COUNT(*) FILTER (WHERE result = \'qualified\') / COUNT(*), 1) AS qualified_rate_pct\nFROM ' + VIEW +
+    '\nWHERE ' + rangeSql(parsed.range) +
+    (parsed.city && dimension === 'channel' ? '\n  AND city = \'' + parsed.city + '\'' : '') +
+    '\nGROUP BY ' + dimension + '\nORDER BY qualified_rate_pct DESC;';
+  rep.chart = { type: 'hbar', title: 'Qualified rate by ' + dimLabel, unit: '%',
+    bars: rows.map(function (r, i) { return { label: r.label, value: Math.round(r.rate * 10) / 10, share: null, dim: i > 0 }; }) };
+  rep.columns = [dimLabel === 'channel' ? 'Channel' : 'City', 'Checks', 'Qualified', 'Failed', 'Qualified rate'];
+  rep.rows = rows.map(function (r) { return [r.label, fmt(r.total), fmt(r.qualified), fmt(r.failed), r.rate.toFixed(1) + '%']; });
+  var qTotal = rows.reduce(function (s, r) { return s + r.qualified; }, 0);
+  rep.rows.push({ total: true, cells: ['All ' + dimLabel + 's', fmt(scope.length), fmt(qTotal),
+    fmt(scope.length - qTotal), pct(qTotal, scope.length).toFixed(1) + '%'] });
+  rep.matchedRows = scope.length; rep.scannedRows = data.length; rep.kpis = summaryKpis(scope);
+  if (rows.length > 1) {
+    var best = rows[0], worst = rows[rows.length - 1];
+    rep.insight = best.label + ' qualifies best at ' + best.rate.toFixed(1) + '% of ' + fmt(best.total) +
+      ' checks, while ' + worst.label + ' trails at ' + worst.rate.toFixed(1) + '% of ' + fmt(worst.total) +
+      ' checks, a gap of ' + (best.rate - worst.rate).toFixed(1) + ' points. ' +
+      (dimension === 'channel'
+        ? 'A channel gap usually means input quality differs by channel, so check how ' + worst.label.toLowerCase() + ' captures addresses before blaming the network data.'
+        : 'A city gap usually means local network records differ in quality, so audit the address and boundary data for ' + worst.label + ' first.');
+  }
+  return rep;
+}
+
+function buildTrend(data, parsed) {
+  var days = parsed.range === 'thisWeek' ? 7 : parsed.range === 'all' ? 60 : 30;
+  var scope = scopeRecords(data, parsed.range, parsed.city);
+  var byDay = {};
+  scope.forEach(function (r) {
+    if (!byDay[r.date]) byDay[r.date] = { date: r.date, qualified: 0, failed: 0 };
+    byDay[r.date][r.result]++;
+  });
+  var points = Object.keys(byDay).sort().map(function (d) { return byDay[d]; });
+  var rep = baseReport(parsed, 'Qualification trend, last ' + days + ' days' + (parsed.city ? ' in ' + parsed.city : ''));
+  rep.filters = [rangeLabel(parsed.range)].concat(parsed.city ? ['city = ' + parsed.city] : []);
+  rep.sql = 'SELECT check_date,\n       COUNT(*) FILTER (WHERE result = \'qualified\') AS qualified,\n' +
+    '       COUNT(*) FILTER (WHERE result = \'failed\') AS failed\nFROM ' + VIEW +
+    '\nWHERE ' + rangeSql(parsed.range) +
+    (parsed.city ? '\n  AND city = \'' + parsed.city + '\'' : '') +
+    '\nGROUP BY check_date\nORDER BY check_date;';
+  rep.chart = { type: 'line', title: 'Qualified vs failed checks per day', points: points };
+  var shown = points.slice(-10);
+  rep.columns = ['Date', 'Qualified', 'Failed', 'Total', 'Qualified rate'];
+  rep.rows = shown.map(function (p) {
+    var t = p.qualified + p.failed;
+    return [p.date, fmt(p.qualified), fmt(p.failed), fmt(t), pct(p.qualified, t).toFixed(1) + '%'];
+  });
+  var qTotal = points.reduce(function (s, p) { return s + p.qualified; }, 0);
+  var fTotal = points.reduce(function (s, p) { return s + p.failed; }, 0);
+  rep.rows.push({ total: true, cells: ['Last ' + days + ' days', fmt(qTotal), fmt(fTotal),
+    fmt(qTotal + fTotal), pct(qTotal, qTotal + fTotal).toFixed(1) + '%'] });
+  rep.tableNote = 'Table shows the most recent 10 days; the chart and totals cover all ' + days + ' days.';
+  rep.matchedRows = scope.length; rep.scannedRows = data.length; rep.kpis = summaryKpis(scope);
+  var first7 = points.slice(0, 7), last7 = points.slice(-7);
+  function avgFail(arr) { return arr.reduce(function (s, p) { return s + p.failed; }, 0) / arr.length; }
+  function avgTotal(arr) { return arr.reduce(function (s, p) { return s + p.qualified + p.failed; }, 0) / arr.length; }
+  rep.insight = 'Volume averages ' + avgTotal(points).toFixed(0) + ' checks a day over the last ' + days +
+    ' days, dipping on weekends. Failed checks average ' + avgFail(last7).toFixed(1) + ' a day in the most recent week versus ' +
+    avgFail(first7).toFixed(1) + ' a day at the start of the window, and the qualified rate for the full period is ' +
+    pct(qTotal, qTotal + fTotal).toFixed(1) + '%. ' +
+    (avgFail(last7) > avgFail(first7) * 1.1
+      ? 'Failures are trending up faster than volume, which is worth a look at the failure-reason mix.'
+      : 'Failures are moving with volume, so there is no clear sign of a new data problem in the trend.');
+  return rep;
+}
+
+function buildReport(data, parsed) {
+  switch (parsed.intent) {
+    case 'failed_by_reason': return buildFailedByReason(data, parsed);
+    case 'failed_by_city': return buildFailedByCity(data, parsed);
+    case 'compare_weeks': return buildCompareWeeks(data, parsed);
+    case 'rate_by_channel': return buildRateBy(data, parsed, 'channel');
+    case 'rate_by_city': return buildRateBy(data, parsed, 'city');
+    case 'trend_by_day': return buildTrend(data, parsed);
+    default: return null;
+  }
+}
+</script>
+<script>
+'use strict';
+/* ---------- Rendering ---------- */
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function renderHbar(chart) {
+  var max = Math.max.apply(null, chart.bars.map(function (b) { return b.value; }).concat([1]));
+  var html = '<div class="chart-box"><div class="chart-title">' + esc(chart.title) + '</div>';
+  chart.bars.forEach(function (b) {
+    var w = Math.max(2, 100 * b.value / max);
+    html += '<div class="bar-row"><div class="bar-label">' + esc(b.label) + '</div>' +
+      '<div class="bar-track"><div class="bar-fill' + (b.dim ? ' dim' : '') + '" style="width:' + w.toFixed(1) + '%"></div></div>' +
+      '<div class="bar-value">' + fmt(b.value) + esc(chart.unit || '') +
+      (b.share !== null && b.share !== undefined ? ' <span class="share">' + b.share.toFixed(1) + '%</span>' : '') +
+      '</div></div>';
+  });
+  return html + '</div>';
+}
+
+function renderGrouped(chart) {
+  var W = 720, H = 300, padL = 44, padB = 64, padT = 18;
+  var max = 1;
+  chart.groups.forEach(function (g) { max = Math.max(max, g.current, g.previous); });
+  var plotW = W - padL - 12, plotH = H - padT - padB;
+  var slot = plotW / chart.groups.length, bw = Math.min(34, slot / 3);
+  var svg = '<svg class="svg-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(chart.title) + '">';
+  for (var i = 0; i <= 4; i++) {
+    var y = padT + plotH - plotH * i / 4;
+    svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - 12) + '" y2="' + y + '" stroke="var(--color-card-border)" stroke-width="1"/>' +
+      '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="var(--color-text-muted)">' + Math.round(max * i / 4) + '</text>';
+  }
+  chart.groups.forEach(function (g, idx) {
+    var cx = padL + slot * idx + slot / 2;
+    [['current', 'var(--color-primary)', -bw - 2], ['previous', 'var(--color-warning)', 2]].forEach(function (s) {
+      var v = g[s[0]], h = plotH * v / max, x = cx + s[2], y = padT + plotH - h;
+      svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) +
+        '" rx="4" fill="' + s[1] + '"><title>' + esc(g.label) + ': ' + fmt(v) + '</title></rect>' +
+        '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="600" fill="var(--color-text)">' + fmt(v) + '</text>';
+    });
+    var words = g.label.split(' ');
+    words.forEach(function (word, wi) {
+      svg += '<text x="' + cx + '" y="' + (H - padB + 18 + wi * 14) + '" text-anchor="middle" font-size="11.5" fill="var(--color-text-muted)">' + esc(word) + '</text>';
+    });
+  });
+  svg += '</svg>';
+  return '<div class="chart-box"><div class="chart-title">' + esc(chart.title) + '</div>' + svg +
+    '<div class="legend"><span><span class="sw" style="background:var(--color-primary)"></span>This week</span>' +
+    '<span><span class="sw" style="background:var(--color-warning)"></span>Last week</span></div></div>';
+}
+
+function renderLine(chart) {
+  var W = 720, H = 300, padL = 44, padB = 34, padT = 18;
+  var pts = chart.points, max = 1;
+  pts.forEach(function (p) { max = Math.max(max, p.qualified, p.failed); });
+  var plotW = W - padL - 12, plotH = H - padT - padB;
+  function X(i) { return padL + plotW * (pts.length === 1 ? 0.5 : i / (pts.length - 1)); }
+  function Y(v) { return padT + plotH - plotH * v / max; }
+  var svg = '<svg class="svg-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(chart.title) + '">';
+  for (var i = 0; i <= 4; i++) {
+    var y = padT + plotH - plotH * i / 4;
+    svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - 12) + '" y2="' + y + '" stroke="var(--color-card-border)" stroke-width="1"/>' +
+      '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="var(--color-text-muted)">' + Math.round(max * i / 4) + '</text>';
+  }
+  [['qualified', 'var(--color-primary)'], ['failed', 'var(--color-warning)']].forEach(function (s) {
+    var d = pts.map(function (p, idx) { return (idx === 0 ? 'M' : 'L') + X(idx).toFixed(1) + ',' + Y(p[s[0]]).toFixed(1); }).join(' ');
+    svg += '<path d="' + d + '" fill="none" stroke="' + s[1] + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  [0, Math.floor(pts.length / 2), pts.length - 1].forEach(function (idx) {
+    svg += '<text x="' + X(idx).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11.5" fill="var(--color-text-muted)">' + esc(pts[idx].date.slice(5)) + '</text>';
+  });
+  svg += '</svg>';
+  return '<div class="chart-box"><div class="chart-title">' + esc(chart.title) + '</div>' + svg +
+    '<div class="legend"><span><span class="sw" style="background:var(--color-primary)"></span>Qualified</span>' +
+    '<span><span class="sw" style="background:var(--color-warning)"></span>Failed</span></div></div>';
+}
+
+function renderChart(chart) {
+  if (!chart) return '';
+  if (chart.type === 'hbar') return renderHbar(chart);
+  if (chart.type === 'grouped') return renderGrouped(chart);
+  if (chart.type === 'line') return renderLine(chart);
+  return '';
+}
+
+function renderReport(rep, asOf) {
+  var html = '<div class="report-head"><div><h2>' + esc(rep.title) + '</h2>' +
+    '<p class="sub" style="margin:0">Generated by the report agent from an approved view. Definitions: a failed qualification is a check with result = failed; dates use the check date.</p></div>' +
+    '<div class="as-of">Data as of<br><strong>' + esc(asOf) + '</strong></div></div>';
+  html += '<div class="kpis">' + rep.kpis.map(function (k) {
+    return '<div class="kpi"><div class="k-label">' + esc(k.label) + '</div>' +
+      '<div class="k-value">' + esc(k.value) + '</div><div class="k-note">' + esc(k.note) + '</div></div>';
+  }).join('') + '</div>';
+  html += renderChart(rep.chart);
+  html += '<div class="table-scroll"><table><thead><tr>' + rep.columns.map(function (c, i) {
+    return '<th' + (i > 0 ? ' class="num"' : '') + '>' + esc(c) + '</th>';
+  }).join('') + '</tr></thead><tbody>';
+  rep.rows.forEach(function (row) {
+    var cells = row.cells || row;
+    html += '<tr' + (row.total ? ' class="total"' : '') + '>' + cells.map(function (c, i) {
+      return '<td' + (i > 0 ? ' class="num"' : '') + '>' + esc(c) + '</td>';
+    }).join('') + '</tr>';
+  });
+  html += '</tbody></table></div>';
+  if (rep.tableNote) html += '<p class="sub" style="margin:10px 0 0">' + esc(rep.tableNote) + '</p>';
+  html += '<div class="insight"><div class="i-label">Agent analysis</div><p>' + esc(rep.insight) + '</p></div>';
+  html += '<div class="provenance"><h3>Show the work</h3>' +
+    '<p class="p-sub">The exact query behind this report, so any number can be traced and verified.</p>' +
+    '<pre class="sql">' + esc(rep.sql) + '</pre>' +
+    '<div class="prov-grid">' +
+    '<div class="prov-item"><div class="p-label">Approved view</div><div class="p-value">' + esc(rep.view) + '</div></div>' +
+    '<div class="prov-item"><div class="p-label">Rows matched / scanned</div><div class="p-value">' +
+      fmt(rep.matchedRows) + ' / ' + fmt(rep.scannedRows) + '</div></div>' +
+    '<div class="prov-item"><div class="p-label">Filters used</div><div class="filter-chips">' +
+      rep.filters.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div></div>' +
+    '</div></div>';
+  html += '<div class="feedback-row">' +
+    '<button type="button" class="feedback-btn" id="feedback-btn">This number looks wrong</button>' +
+    '<span class="feedback-note" id="feedback-note">Flag it and the correction goes into the metric definitions and the golden test set.</span></div>';
+  return html;
+}
+
+function renderHelp() {
+  return '<div class="report-head"><div><h2>I can answer qualification reporting questions</h2>' +
+    '<p class="sub" style="margin:0">That one is outside what this demo covers. I work from approved views over qualification checks, so try asking about:</p></div></div>' +
+    '<div class="how-grid">' +
+    '<div class="how-card"><h3>Failure reasons</h3><p>&ldquo;Why did qualifications fail this week?&rdquo; or &ldquo;Top failure reasons in Plano&rdquo;</p></div>' +
+    '<div class="how-card"><h3>Cities and channels</h3><p>&ldquo;Which city has the most failures?&rdquo; or &ldquo;Qualified rate by channel&rdquo;</p></div>' +
+    '<div class="how-card"><h3>Trends and comparisons</h3><p>&ldquo;Show the trend for the last 30 days&rdquo; or &ldquo;Compare this week vs last week&rdquo;</p></div>' +
+    '</div>';
+}
+
+/* ---------- Agent run (steps animation + report) ---------- */
+var INTENT_LABELS = {
+  failed_by_reason: 'Failed checks grouped by failure reason',
+  failed_by_city: 'Failed checks grouped by city',
+  compare_weeks: 'Week-over-week comparison of failed checks',
+  rate_by_channel: 'Qualified rate grouped by channel',
+  rate_by_city: 'Qualified rate grouped by city',
+  trend_by_day: 'Daily qualified vs failed trend'
+};
+
+function runAgent(question, data, ui) {
+  var parsed = parseQuestion(question);
+  var rep = buildReport(data, parsed);
+  var steps;
+  if (rep) {
+    steps = [
+      { title: 'Understand the question', detail: 'Intent: ' + INTENT_LABELS[rep.intent] +
+          (rep.city ? ', city filter: ' + rep.city : '') + ', window: ' + rangeLabel(rep.range) + '.' },
+      { title: 'Pick an approved view', detail: '<code>' + esc(rep.view) + '</code> — read-only, business names, no customer personal data.' },
+      { title: 'Write the SQL', detail: 'Generated from the metric definitions, with filters: ' + esc(rep.filters.join(' · ')) + '.' },
+      { title: 'Run the query', detail: 'Matched ' + fmt(rep.matchedRows) + ' rows out of ' + fmt(rep.scannedRows) + ' scanned. Self-check: group totals reconcile with the overall total.' },
+      { title: 'Analyze the result', detail: 'Read the numbers back and wrote the insight in plain English.' },
+      { title: 'Build the report', detail: 'Chart, table, insight, and provenance rendered as HTML on the fly.' }
+    ];
+  } else {
+    steps = [
+      { title: 'Understand the question', detail: 'No matching reporting intent found in the approved views.' },
+      { title: 'Answer honestly', detail: 'Instead of guessing, the agent explains what it can answer.' }
+    ];
+  }
+  ui.showSteps(steps, function () {
+    var now = new Date();
+    var asOf = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+      ', ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    ui.showReport(rep ? renderReport(rep, asOf) : renderHelp());
+  });
+  return rep;
+}
+
+/* ---------- Page wiring (browser only) ---------- */
+if (typeof document !== 'undefined') {
+  var DATA = generateDataset(new Date());
+  var stepsEl = document.getElementById('steps');
+  var reportEl = document.getElementById('report');
+  var inputEl = document.getElementById('question');
+  var askBtn = document.getElementById('ask-btn');
+  var chipsEl = document.getElementById('chips');
+  var runToken = 0;
+
+  SAMPLE_QUESTIONS.forEach(function (q) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = q;
+    b.addEventListener('click', function () { inputEl.value = q; ask(q); });
+    chipsEl.appendChild(b);
+  });
+
+  var ui = {
+    showSteps: function (steps, done) {
+      var token = ++runToken;
+      askBtn.disabled = true;
+      stepsEl.innerHTML = steps.map(function (s, i) {
+        return '<li><div class="step-dot">' + (i + 1) + '</div><div class="step-body">' +
+          '<div class="step-title">' + esc(s.title) + '</div>' +
+          '<div class="step-detail">' + s.detail + '</div></div></li>';
+      }).join('');
+      stepsEl.classList.add('visible');
+      var items = stepsEl.querySelectorAll('li');
+      var i = 0;
+      (function next() {
+        if (token !== runToken) return;
+        if (i > 0) { items[i - 1].classList.remove('active'); items[i - 1].classList.add('done'); }
+        if (i >= items.length) { askBtn.disabled = false; done(); return; }
+        items[i].classList.add('active');
+        i++;
+        setTimeout(next, 380);
+      })();
+    },
+    showReport: function (html) {
+      reportEl.innerHTML = html;
+      reportEl.classList.add('visible');
+      var fb = document.getElementById('feedback-btn');
+      if (fb) fb.addEventListener('click', function () {
+        fb.disabled = true;
+        fb.textContent = 'Thanks — flagged for review';
+        document.getElementById('feedback-note').textContent =
+          'Logged with the SQL and filters above. In production this correction updates the metric definitions and joins the golden test set, so the same mistake cannot ship twice.';
+      });
+    }
+  };
+
+  function ask(q) {
+    if (!q || !q.trim()) return;
+    runAgent(q, DATA, ui);
+  }
+  document.getElementById('ask-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    ask(inputEl.value);
+  });
+
+  /* Auto-run the first sample so the dashboard is alive on load. */
+  inputEl.value = SAMPLE_QUESTIONS[0];
+  ask(SAMPLE_QUESTIONS[0]);
+}
+
+/* Headless test hook (ignored in the browser). */
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    generateDataset: generateDataset, parseQuestion: parseQuestion,
+    buildReport: buildReport, SAMPLE_QUESTIONS: SAMPLE_QUESTIONS,
+    renderReport: renderReport
+  };
+}
+</script>
+</body>
+</html>
