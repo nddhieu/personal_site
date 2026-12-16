@@ -1,6 +1,152 @@
 {
   "articles": [
     {
+      "slug": "nemotron-3-5-decision-8b",
+      "date": "2026-12-16",
+      "category": "Models",
+      "kicker": "Decision models · Open weights · Agent routing",
+      "title": "Nemotron 3.5 Decision 8B: NVIDIA's Open Model That Scores Options in ~18 ms and Never Writes a Word",
+      "summary": "The verdict: NVIDIA's first decision model, released December 15, is the self-hostable entry in a category that already draws over 20% of OpenRouter requests. Give the open-weight 8.49B model a state, a question and a list of options, and it returns a probability per option with zero generated text — a median of about 18 ms per decision on one RTX PRO 6000 in NVIDIA's Decision Index run. Because the weights are open under OpenMDW-1.1 and post-trainable on your own labels, routing, triage and safety judgments can leave the big language models entirely.",
+      "hook": "Stop paying a language model to answer yes or no — score the options instead.",
+      "takeaways": [
+        "State + question + options in, one probability per option out, no generated text — about 18 ms median per decision on an RTX PRO 6000 (NVIDIA's run).",
+        "Open weights under OpenMDW-1.1 with commercial use allowed, 128K context, BF16 (~17 GB) and NVFP4 (~7.09 GB) checkpoints, plus NeMo fine-tuning recipes.",
+        "Partner results are vendor-reported and confidence is not a calibrated probability — trial it hosted on your own labelled examples before self-hosting."
+      ],
+      "image": "img/nemotron-3-5-decision-8b.jpg",
+      "problem": "Every agent step hides small judgment calls: which tool, is this action safe, is this retrieved passage relevant, escalate to a bigger model or a person? Today a general language model usually answers each one by reasoning and writing text that the application then parses back into a yes or a no — slow, token-hungry, and with no usable measure of how sure it was. NVIDIA notes the category is already large: decision calls passed 20% of all OpenRouter requests between mid-September and late October 2026, second only to text models. That is a fifth of traffic spent on bounded choices, billed and waited on like open-ended generation.",
+      "solution": "Nemotron 3.5 Decision is built for exactly that shape of question. You hand it three things — the state (a ticket, document, proposed action, or reasoning trace, as text or JSON), the question, and the options (a list, yes/no, or an ordered rubric) — and it reads them together in one pass and returns a probability for every option without generating any text. Two switchable modes trade speed against care: fast mode reads the state once and answers many questions about it in the same pass; accurate mode reads the state with each question, which pays off on long inputs where a passage's relevance depends on what is being asked. Low-confidence calls can be handed to a larger model or a person by your own threshold.",
+      "benefit": "The win is architectural, not just speed. A decision layer separates judgment from generation: the expensive model writes and reasons, the small model routes, gates and reranks. NVIDIA positions it across security checks before an agent acts, model and tool routing, retrieval reranking, and document triage. And because the weights are open and post-trainable, the decision boundary can be yours — fine-tuned on your labels, rubrics and thresholds with the published NeMo AutoModel and PyTorch recipes — instead of rented from a hosted classifier whose lines you cannot move. For teams burning free-tier or paid prompt tokens on yes/no answers, that is the difference between a metered habit and an owned component.",
+      "apply": "Start hosted, not self-hosted. The model is available on OpenRouter and NVIDIA's catalog, so the first trial costs no GPU: take 50 labelled examples from your own logs — retrieval-chunk relevance, todo-item triage, which-brain routing — and measure accuracy against your current judge plus end-to-end latency. If it wins, the self-host math is concrete: BF16 weights want roughly 17 GB of VRAM, the recommended NVFP4 checkpoint about 7.09 GB on Blackwell, served through vLLM, SGLang or llama.cpp. Only then consider a fine-tune on your labels, which is where the partner gains below came from.",
+      "stats": [
+        {
+          "value": "~18 ms",
+          "label": "Median latency per decision on one RTX PRO 6000 (Decision Index, NVIDIA-reported)"
+        },
+        {
+          "value": ">20%",
+          "label": "Share of OpenRouter requests that were decision calls, mid-Sep to late Oct 2026"
+        },
+        {
+          "value": "8.49B",
+          "label": "Parameters, 128K context, open weights under OpenMDW-1.1"
+        },
+        {
+          "value": "98.7%",
+          "label": "SAP invoice-to-pay decisions correct on 4,062 held-out cases (partner-reported)"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works: one read, no generation",
+          "body": "A chat model asked 'is this ticket urgent?' writes a paragraph; your code parses a verdict out of prose. A decision model skips the prose entirely. The state, question and options are read together — bidirectional attention over a dense Ministral 3 transformer backbone, up to 131,072 tokens per read — and the output is a structured probability for each option. That structure is the product: thresholds, escalation rules and audit logs can all key off a number instead of a parsed sentence. Fast mode shares one state encoding across many questions for throughput; accurate mode re-reads state with each question so the evidence is interpreted in light of what is asked. NVIDIA's own guidance is to test both modes on your workload, because the faster layout can cost accuracy on some tasks."
+        },
+        {
+          "heading": "What the partner numbers do and do not prove",
+          "body": "NVIDIA's launch post is unusually specific, and every figure is partner- or vendor-reported. SAP, stating the business rule in the prompt, got 98.7% of 4,062 held-out invoice-to-pay decisions right and caught duplicate invoices in nearly 100% of cases. Thoughtworks found it caught more hidden prompt injections (59 of 66) and sensitive-data disclosures (72 of 72) than a reasoning model doing the same checks, in 0.48 seconds per message instead of 14.2. CrowdStrike fine-tuned it for detection triage and reported a 15% relative accuracy improvement at roughly one-fifth the compute. These show the shape of the win — comparable or better judgment, far less time and compute — but they are launch-partner evaluations on their data, not independent replication on yours."
+        },
+        {
+          "heading": "Fine-tuning is where the open weights pay off",
+          "body": "The post-training results are the strongest argument for open weights over a hosted decision API. Docusign's short LoRA run lifted document-classification F1 from about 66% to 82%, and a roughly three-hour single-GPU fine-tune raised agreement with reference judgments on a legal task from about 93% to 94%. Plurai post-trained on its own decision benchmark and moved from 37.6% to 52.3%; WRITER's fine-tune improved lead-scoring accuracy by 17 points. Each partner used its own data and metric, so the scores are not comparable to each other — the consistent signal is that a few hours on your labels moves the boundary materially, which no prompt to a hosted model can match permanently."
+        },
+        {
+          "heading": "Compared honestly: hosted decision APIs and LLM judges",
+          "body": "This is not the first decision model — the category emerged in mid-September 2026 and hosted options already take that OpenRouter share. The differentiator here is ownership: self-hostable weights, a commercial-use license, and fine-tuning recipes, versus a per-call API whose model and thresholds you rent. Against the do-it-yourself baseline — asking a general LLM to judge — the trade is flexibility for speed and structure: an LLM judge can explain itself and handle open-ended rubrics, but pays generation latency and tokens for every call and returns prose to parse. A decision model fits when the options are known in advance and the call volume is high; it does not replace reasoning where the answer space itself is the hard part."
+        },
+        {
+          "heading": "Deployment shapes and costs",
+          "body": "Three routes, in increasing commitment. Hosted: OpenRouter, NVIDIA's API catalog, and the usual GPU clouds and inference providers, plus SageMaker JumpStart, Google Cloud and Microsoft Foundry — right for the first accuracy trial. Self-hosted: BF16 at roughly 17 GB of weights for Ampere-and-newer GPUs, or the recommended NVFP4 checkpoint at about 7.09 GB aimed at Blackwell, served by vLLM, SGLang or llama.cpp, or packaged as an NVIDIA NIM. Fine-tuned: the NeMo AutoModel recipes on your labelled decisions. The honest cost note is that 8.49B parameters is not tiny — this is a GPU-resident component, justified when decision volume is high enough that per-call API fees or LLM-judge tokens exceed keeping a card busy."
+        },
+        {
+          "heading": "Risks and what to watch",
+          "body": "Three cautions travel with the launch numbers. First, the headline speed and leaderboard scores were measured in the faster throughput mode on the NVFP4 checkpoint; accurate mode and BF16 may score differently, so benchmark the exact configuration you would ship. Second, the returned confidence is not a calibrated probability of correctness — a 0.9 does not mean right 90% of the time until you calibrate it on your own labelled set, and thresholds set without that step will misroute. Third, NVIDIA itself frames the model as supplementing, not replacing, dedicated guardrail models for security gating. Watch for independent Decision Index movement and whether smaller decision models close the accuracy gap, since the only faster models on the board today are much smaller and score far lower."
+        }
+      ],
+      "checklist": [
+        "Pick one bounded judgment you currently send to a language model — routing, relevance, triage or a safety gate.",
+        "Label 50 real examples from your own logs and run them through the hosted model; record accuracy and latency against your current judge.",
+        "Calibrate the confidence scores on those labels before setting any escalation threshold.",
+        "Compare fast vs accurate mode on the same set, especially if your states are long documents.",
+        "Only if it wins: price self-hosting (BF16 ~17 GB or NVFP4 ~7.09 GB) and a short fine-tune on your labels."
+      ],
+      "caveats": "All performance figures here are NVIDIA- or launch-partner-reported; we have not run the model. The ~18 ms median is NVIDIA's Decision Index run on an RTX PRO 6000 in throughput mode, which the model card warns can reduce accuracy, and confidence values are explicitly not calibrated probabilities. License terms (OpenMDW-1.1, with underlying model licenses) should be read before commercial deployment.",
+      "source_name": "NVIDIA Technical Blog",
+      "source_url": "https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents"
+    },
+    {
+      "slug": "lyria-4",
+      "date": "2026-12-16",
+      "category": "Models",
+      "kicker": "Music generation · Gemini API · Section editing",
+      "title": "Lyria 4: Google's $0.10 Song Model Learns to Edit One Section Instead of Regenerating the Track",
+      "summary": "The verdict: Lyria 4, generally available on the paid Gemini API since December 15, is the first Google music model built for iteration — 45-second to 5-minute songs at 48 kHz stereo, with section, stem and lyric edits across turns instead of a whole new track for every fix. The catch is the meter: $0.10 per request and every edit turn is another request, with no free tier to prototype on. For trailer, audiobook and video work where a theme needs to fit a cut, cents-per-edit beats licensing — if the commercial terms check out.",
+      "hook": "A weak bridge no longer means a whole new song — but every edit costs another dime.",
+      "takeaways": [
+        "Songs from about 45 seconds to 5 minutes at 48 kHz stereo, built on a timestamped song plan that enables section, stem and lyric edits.",
+        "$0.10 per request on the paid Gemini API, each edit turn billed again, no free tier; Lyria 3.5 stays at $0.08 for image-to-music.",
+        "Lyria RealTime and the Live Music API shut down December 15 with no reroute — live-music users have no Google replacement named."
+      ],
+      "image": "img/lyria-4.jpg",
+      "problem": "Generated music has had a brutal iteration loop: the model returns one finished track, and if the bridge is weak or the chorus runs long, the only fix is a whole new generation that throws away everything that worked. For anyone fitting music to picture — a 60-second trailer cut, an audiobook theme, a product video bed — that means re-rolling dice until a full track happens to fit, or falling back to stock licensing with its fees and terms. The previous Google model, Lyria 3.5, was single-turn: one prompt, one song, no edits.",
+      "solution": "Lyria 4 plans before it plays. The model maps sections, tempo, instruments and lyrics onto a timestamped outline, returns that labeled song plan with the audio and lyrics, and lets later turns edit inside it: rewrite one verse, rework a time window, extend the ending, add an intro, isolate or swap a single stem, translate lyrics while keeping the singer's timbre and melody. It also accepts one purely instrumental audio clip as a reference — style reference or a timeline to build around — which the API restricts to instrumental uploads for now, blocking singing, speech or humming to avoid copying real voices. Output is 48 kHz stereo with a SynthID watermark and C2PA metadata on every track.",
+      "benefit": "The benefit is fit. A theme generated from a book's mood or a video's brief can be section-edited down to the exact cut instead of re-generated until luck aligns, and a stem swap fixes the drums without touching the vocal. The economics are small but real: at $0.10 per request, a generate-plus-three-edits session costs $0.40, against licensed tracks that cost dollars plus terms. The honest comparison cuts both ways, though — Lyria 3.5 at $0.08 per song is cheaper when one shot lands, and it keeps the image-to-music input Lyria 4 dropped. Lyria 4 wins when iteration is the work, which for fitted media it usually is.",
+      "apply": "Treat the first use as a paid experiment with a budget, because there is no free tier to learn on. Generate one theme from a real brief — a Story Realm book's bible, a trailer mood — allow two or three section edits to fit the target length, log every turn's cost, and judge the result against the stock track you would otherwise license. Before any product use, get the commercial-use terms in writing for the surface you will ship on: API, Flow Music and YouTube terms are separate, and Google asks that the C2PA metadata be kept and AI generation disclosed. Developers migrating from lyria-3.5 should note the v1beta API pin, longer timeouts for full songs, and that system instructions now error.",
+      "stats": [
+        {
+          "value": "$0.10",
+          "label": "Per request on the paid Gemini API — every edit turn billed again, no free tier"
+        },
+        {
+          "value": "45 s–5 min",
+          "label": "Song length at 48 kHz stereo, up from about 3 minutes on Lyria 3.5"
+        },
+        {
+          "value": "$0.40",
+          "label": "Generate plus three section edits — the real unit cost of an iterated track"
+        },
+        {
+          "value": "$0.08",
+          "label": "Lyria 3.5 per song, still the pick for image-to-music"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works: the song plan is the interface",
+          "body": "Google's pitch centers on structure. Before the first note, Lyria 4 lays out sections, tempo, instruments and lyrics on a timestamped plan, and that plan is what makes surgical edits possible: because the model knows where the chorus starts and which stem is the drums, a later turn can change only that window or that instrument while the rest of the track stays put. The API returns the plan and lyrics alongside the audio, so an application can show and manipulate the structure, not just play a file. Covers, extensions and lyric translation ride the same mechanism. This is the edit-one-part approach Google gave images a week earlier, applied to audio."
+        },
+        {
+          "heading": "The billing rules that matter more than the headline",
+          "body": "Ten cents sounds trivial until the rules stack up. Every turn that returns a song is billed — first take, each inpaint, extension, cover, lyric edit or stem edit. Branches count one by one: five variations from the same earlier turn are five requests. Blocked requests return no audio and are not billed, and token counts do not change the flat price. There is no Batch or Flex route for jobs that can wait, and nothing below about 45 seconds — short clips belong to the legacy Lyria 3 Clip at $0.04. The practical consequence: iteration discipline is a budget line. A team needing 20 soundtracks a month at four tries each spends $8 on Lyria 4 versus $6.40 re-rolling Lyria 3.5, and Lyria 4 only pulls ahead when edits succeed where re-rolls would need more than 25% extra tries."
+        },
+        {
+          "heading": "Compared honestly: Lyria 4 vs 3.5 vs stock",
+          "body": "Against Lyria 3.5, the trade is clear. Lyria 4: up to 5 minutes, 48 kHz, multi-turn section and stem edits, instrumental audio reference, $0.10 per turn, no image input. Lyria 3.5: about 3 minutes, 44.1 kHz, single turn, text plus up to 10 images, $0.08 flat. If your input is an image or one shot usually lands, 3.5 is the better tool and Google keeps it for exactly that. Against stock licensing, generated music wins on fit and marginal cost and loses on certainty: no clearance questions with a licensed track, no watermark or disclosure duties, and a human performance. The decision hinges on whether you need music that fits your exact cut and mood — generation's strength — or music that is simply safe and good."
+        },
+        {
+          "heading": "Where it runs, and the shutdown nobody should miss",
+          "body": "Lyria 4 launched December 15 across Google Flow Music, the Gemini API and AI Studio, as an early preview in the Gemini app for eligible Google AI Ultra subscribers, and rolling into YouTube's Dream Track for Shorts, with companies in private preview through Gemini for business. Only the developer route has a public price. The same day, Google shut down Lyria RealTime and the Live Music API with no automatic reroute and no named real-time replacement — live sessions fail rather than degrade. Anyone building interactive or live music on Google's stack needs a new plan, and the abruptness is a reminder that model lineups here turn over fast; pin versions and keep an exit."
+        },
+        {
+          "heading": "Known rough edges, in Google's own telling",
+          "body": "The launch material is candid about limits: very short tweaks inside a dense mix, fine mixing, complex time-signature changes and lyric pronunciation in some languages are still improving, and results vary between calls with the same prompt, so plan on more than one take. The API's instrumental-only reference rule also splits the product line — Flow Music accepts vocal samples and hummed melodies today, the API blocks them with a prohibited-content error, with vocal uploads promised to the API later. If your workflow starts as a voice memo, the surface you pick decides whether it works at all."
+        },
+        {
+          "heading": "What to test before adopting",
+          "body": "A one-afternoon trial answers the adoption question: three real needs (a demo bed, an intro, a 60-second reel), each briefed with instruments, tempo, key, mood and structure, generated on lyria-4 with up to four logged edit turns, then listened to on laptop speakers and headphones. Check that the C2PA metadata survives your video editor, since Google asks for it to be kept. Keep the jobs that land in three turns or fewer; where iteration runs longer, your current music source is probably still faster once human time is counted. And confirm commercial terms for your exact surface before anything ships in a paid product or ad."
+        }
+      ],
+      "checklist": [
+        "Budget the trial first: no free tier, $0.10 per turn — cap edits per track before generating.",
+        "Brief one real theme (book mood, trailer cut) with instruments, tempo, key and structure; generate and section-edit to fit.",
+        "Log every turn and its cost; compare the landed track against the stock option on fit, not just price.",
+        "Verify commercial-use terms and metadata/disclosure duties for your shipping surface, in writing.",
+        "If migrating code: pin API v1beta, raise timeouts, drop system instructions, keep image-to-music on lyria-3.5."
+      ],
+      "caveats": "Pricing and capabilities are as reported from Google's December 15 launch pages via the source below; we have not generated with Lyria 4, and audio quality claims are Google's. Commercial-use rights differ by surface (API, Flow Music, YouTube) and were not verified here — check terms before product use. Every output carries SynthID watermarking and C2PA metadata.",
+      "source_name": "Growth Cab (reading Google's launch pages)",
+      "source_url": "https://www.growthcab.com/lyria-4"
+    },
+    {
       "slug": "diffusers-js",
       "date": "2026-12-16",
       "category": "Tools",
