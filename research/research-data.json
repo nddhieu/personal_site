@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "mistral-5-nano-flash",
+      "date": "2026-12-18",
+      "category": "Models",
+      "kicker": "Open weights · Cached-input pricing · Preview",
+      "title": "Mistral 5 Nano and Flash: Open-Weight Previews Where Cached Input Costs About an Eighth of Fresh Input",
+      "summary": "The verdict: Mistral 5 Nano and Flash, previewed December 17 with NVIDIA, are worth a capped trial as a cheap paid reserve brain — not yet as a default. Nano is 95B parameters with about 7B active, Flash 422B with about 24B active, both take text and images with a 1M-token context, and Nano API pricing is $0.105 input, $0.0125 cached input and $0.30 output per million tokens, with Flash at exactly double. That cached-input price, roughly an eighth of fresh input, attacks the repeated system-prompt and tool-schema cost agent teams pay on every turn. The catch is in the word preview, and in a modified-MIT license with real teeth for model hosters and very large companies.",
+      "hook": "A reserve brain whose cached prompts cost about an eighth of fresh ones.",
+      "takeaways": [
+        "Nano: 95B total, about 7B active, runs on a single NVIDIA Hopper GPU by Mistral's account; Flash: 422B total, about 24B active; both 1M-token context, text and image in.",
+        "API preview pricing per million tokens — Nano $0.105 / $0.0125 cached / $0.30 out, Flash $0.21 / $0.025 cached / $0.60 out.",
+        "Weights are downloadable under a modified-MIT license; model-as-a-service operators and groups over $1B revenue need a separate commercial deal."
+      ],
+      "image": "img/mistral-5-nano-flash.jpg",
+      "problem": "Agent teams that lean on free tiers live with a quiet fragility: quotas reset on someone else's clock, a 503 lands mid-run, and the fallback is either waiting or paying frontier prices for routine routing, drafting and tool-calling turns. The expensive part of those turns is rarely the new instruction. It is the same system prompt, tool schemas and project context re-sent again and again, billed as fresh input each time a cache misses or a provider does not discount it. A useful reserve model therefore needs three things at once: low enough input pricing that repetition stops hurting, a context window large enough for real project material, and weights you could in principle take elsewhere if the API terms change. Most cheap models give you one or two of those, not all three.",
+      "solution": "Mistral's answer, built with NVIDIA and the Nemotron Coalition and post-trained by Mistral, is two mixture-of-experts previews. Nano carries 95B parameters but activates only about 7B per token, which is why Mistral says it can run on a single NVIDIA Hopper GPU; Flash carries 422B with about 24B active for the harder work. Both accept text and images, both list a 1M-token context window, and both are available through Mistral's API, on OpenRouter, and as downloadable weights on Hugging Face. The pricing is the headline for agent use: Nano at $0.105 per million input tokens drops to $0.0125 when that input is cached, and Flash doubles each figure — $0.21, $0.025 cached, $0.60 output. A long, stable prefix of instructions and schemas, sent every turn, is exactly the traffic cached-input pricing rewards.",
+      "benefit": "For a team whose primary brains are free or quota-limited, this is a reserve tier priced for repetition rather than for novelty. Routing decisions, first drafts, summarisation and routine tool calls can spill onto Nano when the free tier is exhausted, at a cost dominated by output rather than by re-reading the same instructions. Flash, at double Nano's prices, is the escalation step for tasks Nano fails, still inside the same API and prompt format. And because the weights are downloadable, the trial is not a one-way door: a model that proves itself on API can later be evaluated for self-hosting where the hardware exists, instead of being rented forever on a provider's terms.",
+      "apply": "Treat Nano as a candidate, not a conclusion, and test it on work you already have a baseline for. Run an existing evaluation set — the same tasks, the same grading — against Nano on a capped budget, and compare pass rate and cost per completed task against your current free tier and your current paid fallback. Measure cached-input behaviour explicitly: send the real system prompt and tool schemas repeatedly and confirm the cached rate is what the bill shows. Keep Flash for the failures only, so the comparison stays honest about which tier earns its price. If Nano matches the baseline on routine work, wire it in as overflow; if it does not, you have spent a capped trial learning that, which is the point.",
+      "stats": [
+        {
+          "value": "95B / ~7B",
+          "label": "Nano total / active parameters"
+        },
+        {
+          "value": "422B / ~24B",
+          "label": "Flash total / active parameters"
+        },
+        {
+          "value": "1M tokens",
+          "label": "Context window, both models"
+        },
+        {
+          "value": "$0.0125/M",
+          "label": "Nano cached-input price per million tokens"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Nano versus Flash, honestly",
+          "body": "Nano is the always-on tier: smaller, half the price, and the one Mistral positions for a single Hopper GPU if you self-host. Flash is the capability tier at double every price, and Mistral claims it matches the latest DeepSeek, GLM and Qwen models at a significantly smaller size, with a score of 40.4 on the Artificial Analysis Intelligence Index. That index score is the closest thing here to a third-party number; the rest of the comparison — including Mistral's internal test turning 200 merged pull requests into coding tasks, where Flash reportedly solved 77% — is vendor-run and should be read as a claim to verify on your own tasks, not as a ranking. Fit: Nano for volume, Flash for escalation. Not fit: either as an untested replacement for a brain your workflow already trusts."
+        },
+        {
+          "heading": "Why cached input is the real story",
+          "body": "Fresh input at $0.105 per million already sounds cheap, but agent traffic is not fresh. A system prompt plus tool schemas can be thousands of tokens repeated identically on every turn of a long run, so the effective price of a turn is set by how the provider treats that repetition. At $0.0125 per million, Nano's cached input costs about an eighth of its fresh input, which turns the repeated prefix from the main cost into a rounding error and leaves output tokens as the thing to manage. The condition is discipline: the prefix has to stay byte-stable for caching to hit, so prompts that embed timestamps, shuffling tool order or per-turn edits at the front will quietly pay fresh prices. Design the prompt layout for the cache, then verify on the bill."
+        },
+        {
+          "heading": "The license, in plain words",
+          "body": "Both models use the Mistral Ecosystem Open-Weight 5 license, described by Mistral as a modified MIT license: free to use unless you are making a lot of money from them. The modification matters for two groups, who need a separate commercial agreement before use — anyone operating a model-as-a-service business, and any group whose aggregate revenue exceeds $1 billion over a consecutive twelve months. Testing and benchmarking are permitted. For a small team building a product with an AI feature, that is comfortably permissive. For an inference provider reselling access, or a very large company using it internally, open-weight does not mean no paperwork, and the time to discover that is before the integration, not after."
+        },
+        {
+          "heading": "Self-hosting reality check",
+          "body": "Downloadable weights invite a fantasy of running everything locally, and Nano is the only one of the pair where that is even a conversation: Mistral says a single NVIDIA Hopper GPU, which in practice means an H100 or H200-class card — datacenter hardware, not a desktop. Flash, at 422B total parameters, is a multi-GPU proposition. For most small teams both models are API-only in practice, and the weights matter as an exit option and a sovereignty argument rather than a weekend project. That is still worth something: an API you could leave is a different negotiation from an API you cannot. But budget the trial as an API trial, with API failure modes — quotas, latency, preview changes — included."
+        },
+        {
+          "heading": "What preview means for your roadmap",
+          "body": "Mistral labels both models preview releases and says more improvement is coming soon. Preview cuts both ways: pricing, behaviour and even model identifiers can change before a general release, and safety work is visibly part of the pitch — Mistral emphasises high refusal rates for malicious cyber tasks and a vetted Cyber Program for legitimate offensive work, which tells you the guardrails are being tuned in public. None of that blocks a trial. It does block building a load-bearing dependency with no fallback, pinning prompts so tightly that a checkpoint change breaks them, or quoting preview prices in a customer contract. Trial now, adopt behind an interface you control, and re-run your evaluation when the preview graduates."
+        },
+        {
+          "heading": "A phased trial that proves something",
+          "body": "Phase one is measurement: your existing evaluation set against Nano, capped spend, pass rate and cost per task recorded against the current baseline. Phase two is traffic shaping: route only overflow and routine turns to Nano, keep the trusted brain for hard work, and watch whether cached-input billing matches the advertised rate on real prompts. Phase three, only if the first two pass, is escalation policy: define which failures retry on Flash and which go straight back to the primary model, so the reserve tier never silently becomes the quality ceiling. Each phase has a stop condition, and stopping early with data is a success, not a failed adoption."
+        }
+      ],
+      "checklist": [
+        "Run your existing evaluation set against Nano on a capped budget; record pass rate and cost per completed task versus your current baseline.",
+        "Send your real system prompt and tool schemas repeatedly and confirm cached-input billing at $0.0125 per million on the actual bill.",
+        "Keep the prompt prefix byte-stable — no timestamps or shuffling at the front — so the cache can hit.",
+        "Read the modified-MIT terms against your situation, especially the model-as-a-service and $1B-revenue clauses.",
+        "Wire Nano in as overflow behind your own interface, with Flash as escalation, and re-run the evaluation when the preview graduates."
+      ],
+      "caveats": "We verified sizes, context, pricing and license shape against Mistral's December 17 announcement and model-card reporting, but we have not run either model. Benchmark claims beyond the cited Artificial Analysis index score are Mistral's own, including its internal coding and knowledge-work evaluations, and preview status means pricing and behaviour can change. Self-hosting hardware guidance is Mistral's; we did not test Nano on a Hopper GPU, and for most small teams this remains an API decision.",
+      "source_name": "Mistral AI — Mistral 5 Nano and Flash announcement",
+      "source_url": "https://mistral.ai/news/mistral-5/"
+    },
+    {
+      "slug": "graphiti-1-0",
+      "date": "2026-12-18",
+      "category": "Tools",
+      "kicker": "Temporal knowledge graph · Agent memory · Apache-2.0",
+      "title": "Graphiti 1.0: Agent Memory That Remembers What Was True, and When It Stopped Being True",
+      "summary": "The verdict: Graphiti 1.0, Zep's Apache-2.0 temporal knowledge-graph framework, is the maintained version of a problem every long-running agent team eventually hits — facts change, and memory that only stores the latest version cannot say what was true when, or why it changed. The 1.0 release, announced December 17, commits to a stable semantic-versioned API and adds type hierarchies, on top of concurrent episode ingestion, embedded graph drivers that need no separate server, per-prompt model routing, and an MCP server with search filters and direct fact writes. The cost is extraction: every episode still needs an LLM to turn text into facts, so memory quality is rented from whichever model you point at it.",
+      "hook": "Memory with validity windows, not just the latest version of the truth.",
+      "takeaways": [
+        "Facts carry validity windows and episode provenance: a superseded fact is invalidated and kept, so you can ask what was true on a given date.",
+        "1.0 adds type hierarchies (an Employee is also a Person, up to four levels deep) and commits to semantic versioning for the public API.",
+        "Embedded FalkorDB Lite and Relate drivers run the graph in your Python process; concurrent ingestion and per-prompt model routing control the LLM bill."
+      ],
+      "image": "img/graphiti-1-0.jpg",
+      "problem": "Most agent memory is a pile of text with a search box. It can find passages that mention a decision, but it cannot reliably answer the questions that actually cause damage: is this still true, what replaced it, when did it change, and where did we learn it? Teams feel this as stale-claim risk — an agent confidently acting on a superseded rule, a character fact that was retconned three chapters ago, a preference the user changed last month. Co-occurrence graphs and embedding search help you find related material, but related is not the same as current, and neither carries a validity window. The missing structure is time, attached to facts themselves rather than to the documents that mention them.",
+      "solution": "Graphiti builds a temporal knowledge graph from episodes — messages, notes, JSON payloads, any dated chunk of raw data. An LLM extracts entities and facts from each episode, and every fact is stored as a relationship with a validity window: when it became true, and when, if ever, it was superseded. A newer contradicting fact invalidates the older one instead of deleting it, and each fact keeps provenance back to the episodes that support it, so an answer can show its evidence. Version 1.0, announced December 17, is the stability release: a cleaned-up public API under semantic versioning, where breaking changes wait for a major release, plus type hierarchies so an Employee is also a Person and a search for people finds employees. It requires Python 3.11 or later and is Apache-2.0 licensed.",
+      "benefit": "The benefit is being able to ask memory temporal questions and get temporal answers. What did we believe on a given date? What superseded this decision, and which episode said so? Which character facts were true before the retcon? Because superseded facts are kept rather than overwritten, the graph doubles as an audit trail, and because provenance rides along, an agent can cite the episode behind a claim instead of asserting it. For a team whose decisions, canon and preferences evolve weekly, that is the difference between memory as a liability that drifts and memory as a record that can be checked. The embedded drivers matter here too: a trial no longer starts with standing up a separate graph server.",
+      "apply": "Start where the pain is dated facts, not general recall. Take a bounded set of material with known changes — a few dozen dated team decisions, or one story's canon notes — and ingest it as episodes with honest reference times, using an embedded driver so the trial is a Python process, not an infrastructure project. Then ask the questions your current memory fails: what was true on this date, what superseded that, show me the evidence. Compare answers and token cost against whatever you use today. Route the cheap, mechanical prompts — entity deduplication and fact resolution — to a small decision model, and reserve your stronger model for extraction and summaries, which is exactly the per-prompt routing the release supports.",
+      "stats": [
+        {
+          "value": "1.0",
+          "label": "Stable, semantic-versioned public API"
+        },
+        {
+          "value": "4 levels",
+          "label": "Maximum type-hierarchy depth"
+        },
+        {
+          "value": "Python 3.11+",
+          "label": "Minimum Python version"
+        },
+        {
+          "value": "Apache-2.0",
+          "label": "License"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How an episode becomes a fact",
+          "body": "You hand Graphiti an episode: a name, the body text, a source description and a reference time — the moment the information was true, which is not always the moment you ingest it. The framework extracts entities and relationships, resolves them against what the graph already knows, and writes facts with validity windows and links back to the episode. When a later episode contradicts an earlier fact, the old fact's window closes and the new one opens; nothing is deleted. Search then runs over nodes, edges or both through one method in 1.0, with filters such as node labels, so a query for people can return employees through the new hierarchies. The model doing extraction is yours to choose, which is both the flexibility and the bill."
+        },
+        {
+          "heading": "Concurrent ingestion, with its warning label",
+          "body": "Backlogs are where graph memory usually dies: ingesting episodes one at a time, each waiting on LLM calls, makes a serious trial take all day. Concurrent ingestion, available since version 0.32, extracts and resolves several episodes at once while still committing them in the order you called them, repairing conflicts with anything that committed during analysis. Zep is candid about the trade-offs: budget for up to the window size multiplied by your per-episode model calls at once, expect that concurrent mode can produce a different graph than serial mode because episodes see different context, and note the tests cover in-memory and embedded FalkorDB setups rather than Neo4j or Neptune. For a trial, that candour is a gift — compare both modes on your own episodes before trusting either."
+        },
+        {
+          "heading": "Type hierarchies and the MCP surface",
+          "body": "Hierarchies sound like ontology fussiness until search misses the obvious: an employee who is not returned by a search for people, a works-on relationship invisible to a related-to query. In 1.0 you declare a parent type, the extractor checks subtypes only when a parent has eligible children, and the node keeps its full label chain. If no type declares a parent, there are no extra model calls, so the feature costs nothing until you use it. The MCP server grew alongside: search filters, direct writes for facts you already know, access to sagas that group related episodes, and group checks that keep lookups inside the selected graph. One limit to know: hierarchies are declared in the Python library, not through MCP or REST ingestion."
+        },
+        {
+          "heading": "Embedded drivers change the trial economics",
+          "body": "Graph databases have a reputation for demanding their own server, credentials and backup story before you learn anything. FalkorDB Lite and the embedded Relate driver run the graph inside your Python process, which collapses the trial to a pip install and a script. That does not make embedded the production answer for a shared, multi-process memory — the default concurrent-ingestion state store is in memory and local to one process, with a SQLite-backed option when processes on one machine must share state. But it removes the classic excuse for never testing temporal memory at all. Prove the questions get better answers first; argue about deployment topology second, with evidence in hand."
+        },
+        {
+          "heading": "Where it fits, and where it does not",
+          "body": "Fit: facts that change over time and matter when they do — team decisions and who owns what, story canon, user preferences, account status, anything where acting on the old version is a real error. The validity window plus provenance is built for exactly that. Not fit: a static document corpus where the job is finding passages, which plain retrieval already does cheaper; or a setting where extraction errors are worse than no structure, because a confidently wrong fact with a validity window is still wrong. Extraction quality depends on the LLM doing it, and free-tier calls per episode are a real budget line at backlog scale. Graphiti structures what the model extracts; it does not make the extraction true."
+        },
+        {
+          "heading": "Upgrading from 0.x without tears",
+          "body": "The 1.0 API deliberately breaks some 0.x habits: entity operations now start from the Graphiti instance rather than the model class, the three search methods collapse into one with a scope argument, group IDs are explicit and required, drivers are constructed and passed in rather than implied by a URI, and model configuration moves to a runtime object that enables per-prompt routing. Zep ships a migration guide and a prompt you can hand to a coding agent, and reports testing that prompt against its own examples and MCP server. Existing data mostly survives: FalkorDB's default graph needs no change, while Neo4j and Neptune records with empty group IDs need a named group. Only the 0.32 line keeps receiving security patches, so staying behind is a decision with an expiry date."
+        }
+      ],
+      "checklist": [
+        "Pick a bounded, dated corpus — a few dozen decisions or canon notes with known supersessions — and ingest it as episodes with honest reference times.",
+        "Use an embedded FalkorDB Lite or Relate driver for the trial so no separate graph server is needed.",
+        "Ask ten temporal questions — what was true on this date, what superseded that, show the evidence — and compare against your current memory.",
+        "Route deduplication and fact-resolution prompts to a small decision model; keep extraction on your stronger model and watch the per-episode cost.",
+        "Declare a small type hierarchy only where search actually misses, and confirm no extra model calls appear where no parent is declared."
+      ],
+      "caveats": "We verified the 1.0 feature set, API changes and Python requirement against Zep's December 17 announcement, and the Apache-2.0 license and validity-window model against the project documentation; we have not run Graphiti ourselves. Extraction quality, concurrent-ingestion graph differences and per-episode LLM cost will vary with your model and corpus, and Zep's own tests do not cover every database backend for concurrent mode. Treat the trial questions above as the verification, not this article.",
+      "source_name": "Zep — Graphiti 1.0 release announcement",
+      "source_url": "https://www.getzep.com/blog/graphiti-release-announcement/"
+    },
+    {
+      "slug": "kdp-rights-provenance-vault",
+      "date": "2026-12-18",
+      "category": "Opportunities",
+      "kicker": "Indie publishing · Account risk · Evidence pack",
+      "title": "Opportunity: KDP Can Close an Author Account Without Naming a Title — Nobody Sells the Pre-Built Evidence Pack",
+      "summary": "The verdict: two December cases show the same hole from opposite sides. Lantern Press reports its KDP account terminated on December 2 after repeated identity-check failures, with about $10,000 in royalties withheld, then reinstated December 4 with no explanation. Tideline Press reports closure on December 7 for material it allegedly lacked rights to — with no title or material named — and its appeal upheld on December 12. Guides and publishing services cannot appeal or verify on an author's behalf, so the scramble happens after the dashboard is gone. The product nobody sells is the evidence assembled before the fire: a rights-provenance vault with a one-click appeal packet, priced like insurance at a proposed $5–$9 a month per catalog or $49 per appeal pack.",
+      "hook": "The appeal packet has to exist before the account closes.",
+      "takeaways": [
+        "Lantern Press: terminated December 2 after ID-check failures, about $10,000 withheld, reinstated December 4 unexplained — as reported by the publisher.",
+        "Tideline Press: closed December 7 over unnamed material, appeal upheld December 12 with still no title or material named.",
+        "Proposal, not a market price: $5–$9 per month per catalog, or $49 per appeal pack, for provenance logging plus a ready appeal packet."
+      ],
+      "image": "img/kdp-rights-provenance-vault.jpg",
+      "problem": "For an indie author or small press, a KDP account is not a storefront, it is the business: every title, the royalty pipeline, the reports, the listing metadata. Termination removes all of it at once and, in the Lantern Press account, declares outstanding royalties forfeit — about $10,000 covering two months of sales, exposed precisely because royalties are paid on a lag. The deeper problem is specificity. Tideline Press was told it published material without the necessary rights, appealed with paperwork, and had the termination upheld on December 12 without a single title or piece of material being named; a December 13 request asking which titles and which material had no answer when they wrote. You cannot fix, license or defend a thing nobody will identify, and you cannot download your records from a dashboard you no longer have.",
+      "solution": "The proposed product is a rights-provenance vault built into the writing and publishing workflow, so evidence accumulates as a by-product of creating rather than as a panic project afterward. Every manuscript, cover, illustration and translation logs its source, license and AI-disclosure status at creation time: who made it, under what contract, with what font and image licenses, what was AI-generated and how it was disclosed. Around that log sit the operational records authors are told to keep and rarely do — catalog exports with titles, descriptions, keywords, categories, prices and ISBNs, monthly royalty reports, payment and tax records, and a support-case log with dates and case numbers. When a notice arrives, one click assembles an appeal packet: a timeline, an evidence index pointing at the exact license or contract for each asset, and a calm, specific appeal draft that asks for the named outcome — manual review, an alternative verification route, identification of the material at issue.",
+      "benefit": "The benefit is turning the worst week of an author's business into a filing exercise. Instead of reconstructing cover licenses from email threads while royalties sit withheld, the author sends an indexed packet within hours and spends the waiting time on the second half of survival: a wide-distribution backup catalog, already exported, so titles can be relisted elsewhere and readers reached through channels the author owns. Tideline's own response points the same direction — a direct-sales button replacing the dead Amazon link within days — but that pivot is far easier when the catalog data, files and reader list already exist outside the closed account. Sold honestly, this is insurance: it cannot promise reinstatement, and it must never claim it can appeal for you. It promises you will not be evidence-poor when it matters.",
+      "apply": "Build the vault where authors already create. A co-author or formatting tool is the natural home, because manuscripts, covers and illustrations pass through it at the moment their provenance is known and cheapest to record. Start with the log and the export — asset-level source, license and disclosure fields, plus a one-click catalog and records backup — and add the appeal packet generator once the data exists to fill it. Price it as the proposal above, a small monthly per-catalog fee or a one-off pack fee, and market it before the fire: to authors launching a catalog, joining a co-author, or enrolling in exclusivity, when the insurance framing makes sense. The first validation is interviews with authors who have lived a termination or a failed verification, asking what they wished they had saved.",
+      "stats": [
+        {
+          "value": "~$10,000",
+          "label": "Royalties Lantern Press reports withheld at termination"
+        },
+        {
+          "value": "Dec 2 → Dec 4",
+          "label": "Lantern Press termination to unexplained reinstatement"
+        },
+        {
+          "value": "Dec 7 → Dec 12",
+          "label": "Tideline Press closure to appeal upheld, nothing named"
+        },
+        {
+          "value": "$5–$9/mo",
+          "label": "Proposed per-catalog price — our proposal, not a market rate"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Two December cases, two different doors",
+          "body": "Lantern Press never faced a content accusation. In the publisher's account, an authorized representative with a valid driver's license repeatedly failed KDP's identity check through its verification vendor, support said manual review was not possible, a termination notice followed, and on December 1–2 the decision was upheld with royalties declared ineligible — then on December 4 Amazon granted an exemption and reinstated the account with no apology or explanation. Tideline Press faced the opposite door: a rights accusation with no specifics, an appeal upheld December 12, and silence on which material was at issue. One case is a verification system with no human override until there suddenly was; the other is an accusation too vague to answer. A vault has to serve both: identity and account records consistent and screenshot-logged, and per-asset rights evidence ready to index."
+        },
+        {
+          "heading": "Why the existing help cannot close the gap",
+          "body": "Guides explain the rules, and publishing services format, distribute and advise — but neither can verify your identity for you or appeal in your name, and the verification vendor itself cannot override the decision; Amazon decides. That leaves the author alone at exactly the moment the work is most specialised: assembling a factual timeline, matching each asset to its license, keeping every message short, specific and attached to a case number. Advice articles list these steps as checklists to do in advance, which is another way of saying the market currently sells instructions for a job authors demonstrably do not do until it is too late. The opportunity is doing the job continuously, inside the tool where the assets are made, so the checklist is a state of the system rather than a resolution."
+        },
+        {
+          "heading": "What the vault actually records",
+          "body": "Per asset: source, creator, contract or license, font and image licenses, AI involvement and disclosure, and the files themselves in at least two places. Per catalog: titles, descriptions, keywords, categories, prices and ISBNs in an exportable sheet, so a listing can be rebuilt elsewhere without the dashboard. Per account: identity details as registered, verification screenshots with dates, monthly sales and royalty reports, payment history, tax records, and every support case with its number, dates and replies. Per incident: the notice, the deadline it names, and the packet sent in response. None of this is exotic data. Its value is entirely in existing, indexed and timestamped, before access disappears — which is why bolting it onto creation beats selling a rescue service afterward."
+        },
+        {
+          "heading": "The appeal packet, and honest limits",
+          "body": "The packet is a timeline, an evidence index and a draft that states facts in the first lines — account, case number, date, what failed or what was alleged — then asks for one named outcome a human can grant: manual review, an alternative verification route, an extension, or identification of the specific material. Calm and specific beats indignant and general, and the log becomes the record if the dispute escalates further. The honest limits must be printed on the box: the vault cannot verify identity, cannot appeal on the author's behalf, cannot force Amazon to name material, and cannot guarantee reinstatement or royalty recovery — Lantern Press itself does not know whether appeals or outside pressure produced its reversal. Selling certainty here would be fraud; selling readiness is a business."
+        },
+        {
+          "heading": "Pricing the insurance, not the rescue",
+          "body": "The proposed $5–$9 a month per catalog, or $49 for a one-off appeal pack assembled from vault data, is our proposal, not an observed market price, and it is deliberately framed as insurance bought before the fire. That framing decides the sales motion: attach it to catalog creation, co-author onboarding and exclusivity enrollment, when authors are already thinking about rights and reach, rather than advertising to authors mid-termination, who need a lawyer-shaped miracle no software can sell. The wide-distribution backup is part of the same pitch — a catalog that can be relisted elsewhere, and a reader list the author owns, convert a termination from an extinction event into a bad quarter. Churn risk is real, because insurance feels unnecessary in quiet months; the monthly records export has to be visibly useful, not just stored."
+        },
+        {
+          "heading": "Risks and what to validate first",
+          "body": "The risks are trust, liability and timing. Authors must believe the vault's records would actually help, which means the packet format should be tested against real notices, with permission, from authors who have received them. Liability means never drifting into legal advice or outcome promises, especially around rights disputes where the underlying claim might be real. Timing means the product only works if adopted before the incident, so distribution through creation tools matters more than standalone marketing. Validation order: interview terminated and reinstated authors about what they scrambled for; prototype the provenance log inside an existing co-author flow; generate a packet from a real catalog and have an experienced author judge whether they would send it. If that packet does not beat the scramble, the vault is a filing cabinet, not a product."
+        }
+      ],
+      "checklist": [
+        "Interview authors who lived a KDP termination or failed verification; list exactly what evidence they scrambled for.",
+        "Add per-asset provenance fields — source, license, contract, AI disclosure — at creation time in the co-author flow.",
+        "Ship the monthly records export: catalog metadata, royalty reports, payment and tax records, support-case log.",
+        "Generate a sample appeal packet from a real catalog and have an experienced author judge whether they would send it.",
+        "Price it as insurance at the proposed $5–$9 per catalog monthly or $49 per pack, with no reinstatement promises anywhere."
+      ],
+      "caveats": "Both December cases are reported from the publishers' own accounts; Amazon has not published its side of either, and we could not independently confirm dates, amounts or outcomes with Amazon. How common such terminations are is unknown — no figures on verification failure or rights-termination rates were available — so the market size here is unproven. The $5–$9 and $49 figures are our pricing proposal, not observed market rates, and nothing in this article is legal advice or a promise that an evidence pack changes Amazon's decision.",
+      "source_name": "Team research — Lantern Press and Tideline Press case accounts",
+      "source_url": "https://tidelinebooks.com/notes/thank-you-amazon/"
+    },
+    {
       "slug": "mcp-servers-2-9-0-security",
       "date": "2026-12-18",
       "category": "Tools",
