@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "gemini-helium",
+      "date": "2026-12-19",
+      "category": "Models",
+      "kicker": "Fast model for parallel subagents",
+      "title": "Gemini Helium: Google Built a Model for the Subagent Slot — Fewer Tokens, Fewer Repeat Reads",
+      "summary": "The verdict: Gemini Helium, introduced December 18, is worth a capped trial as the fast worker model in an agent team — not because it is the smartest model Google sells, but because Google tuned it for exactly the waste agent teams pay for. Google says that at its default thinking setting Helium matches Gemini Hydrogen's top intelligence score while using over 40% fewer output tokens, and that in internal live coding tests it cut repeat file reads by 54% and developer cancellations or reverts by 40%. The catch is price: at $1.50 per million input tokens and $7.50 per million output, the paid list is not cheap, so the value depends on free-tier quota or on those token savings actually showing up in your own tasks.",
+      "hook": "A fast model tuned to stop re-reading files and over-writing answers.",
+      "takeaways": [
+        "Google positions Helium for high-volume workloads and parallel subagents, with a 1 million-token context window.",
+        "Google claims over 40% fewer output tokens than Hydrogen at default thinking, plus 54% fewer repeat file reads in internal live coding tests.",
+        "Paid pricing is $1.50/M input and $7.50/M output, so free quota or proven token savings decide whether it pays."
+      ],
+      "image": "img/gemini-helium.jpg",
+      "problem": "Agent teams rarely burn money on one brilliant answer. They burn it on volume: dozens of subagent calls doing repo lookups, scoped edits, research summaries and verification passes, each one re-reading files it already saw and writing longer answers than the task needed. A frontier model is overkill for that work and a weak fast model creates rework — cancelled edits, reverts, and a second pass by a bigger model. The expensive middle is a worker that is disciplined enough to finish scoped tasks correctly the first time, cheaply enough to run in parallel.",
+      "solution": "Gemini Helium is Google's December 18 answer for that slot. It is rolling out in the Gemini API, Google AI Studio, Google Antigravity, Gemini for business, the Gemini app, and AI Mode in Google Search for Google AI Pro and Ultra subscribers. Google describes it as built for high-frequency workflows and tool calls that would be too slow or costly on a larger model, running research, file lookups and implementation tasks in parallel while a larger model plans and coordinates. It also reintroduces a minimal thinking level in the API for latency-sensitive routing, so teams can dial effort per task instead of paying one rate of thought for everything.",
+      "benefit": "If Google's efficiency claims hold even partly in real use, Helium attacks both cost lines at once: fewer output tokens per answer, and fewer wasted actions per task. Google says it cuts unrequested actions by more than half and fabricated claims nearly in half compared with Hydrogen in internal evaluations, flagging unverified details before editing. For a team whose re-reading and rework are the visible burn, a worker that reads once, edits narrowly, and stops is worth more than a small benchmark gain. The 1 million-token context also means a subagent can hold a large codebase slice or document set without chunking gymnastics.",
+      "apply": "Treat Helium as a candidate for the free-first Gemini subagent slot, not as a new default brain. First check the AI Studio and API free-tier quota and data-use terms, because at paid list price the arithmetic only works if token savings are real. Then run a fixed set of ten subagent tasks you already have answers for — repo lookup, scoped edit, research summary — Helium against your current Gemini brain, and compare tokens per task, latency, and correctness. Adopt it for the worker slot only if it wins on your tasks; keep the larger model planning and reviewing.",
+      "stats": [
+        {
+          "value": "1M tokens",
+          "label": "Context window, per Google's December 18 announcement"
+        },
+        {
+          "value": ">40% fewer",
+          "label": "Output tokens vs Gemini Hydrogen at default thinking, Google-reported"
+        },
+        {
+          "value": "54% fewer",
+          "label": "Repeat file reads in Google's internal live coding tests"
+        },
+        {
+          "value": "$1.50 / $7.50",
+          "label": "Paid API price per million input / output tokens"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works in a team",
+          "body": "The intended shape is a coordinator plus a swarm. Google's own examples have a larger model dispatching parallel Helium workers — in one, 25 parallel testers hunt bugs across a live 3D game while the larger model triages the reports and verifies fixes. That maps directly onto how agent teams already split work: planning and judgment stay with the expensive model, while lookups, scoped edits, test runs and summaries fan out to workers. Helium's selling point in that shape is discipline: targeted changes instead of rewriting surrounding code, structured tool and schema outputs, and tool calls batched in parallel."
+        },
+        {
+          "heading": "The numbers, with their meaning",
+          "body": "On the Artificial Analysis Intelligence Index v5.1, Google reports Helium at 55 at its xhigh thinking level, up from 50 for Hydrogen, behind only larger frontier models. On Zapier's AutomationBench v1.5 it scores 52.0%, which Google says leads its class for multi-step business workflows. In internal live coding tests, Google says estimated costs fall 20% to 30% at medium thinking and coding turns complete up to two times faster at xhigh. On Arena's Agent Arena Index it finishes tasks in 43% less median time at a 17% lower median cost per task than Hydrogen — $1.25 versus $2.42. Read those as Google's measurements on Google's and partners' harnesses: directionally useful, not a promise about your workload."
+        },
+        {
+          "heading": "Where it is weaker than it looks",
+          "body": "Some scores deserve a raised eyebrow. On SWE-sweep, which measures repository-wide bug discovery and fixing, Helium scores 9.1% against Hydrogen's 5.3% with one harness and 18.9% against 13.5% with another — better than its predecessor, but still failing most tasks, so repository-wide autonomous fixing remains a supervised activity. On Google's internal TrustyWebBench, Helium generates secure code from the start 7.5% of the time against Hydrogen's 1.5%: a fivefold improvement that still means secure-by-default is not something to assume. A fast worker still needs a reviewer."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against Hydrogen, the previous fast tier, Helium's claim is same-or-better intelligence for materially fewer tokens and less rework — an easy upgrade if the price and quota line up. Against a larger frontier model, Helium is the worker, not the planner: Google itself frames the larger model coordinating harder, open-ended work. Against a local open-weight model, Helium trades zero per-token cost and privacy for hosted speed, a 1 million-token context, and no hardware to feed. The honest question is never which model is best; it is which slot each model fills, and Helium is aimed squarely at the high-volume worker slot."
+        },
+        {
+          "heading": "The pricing catch",
+          "body": "At $1.50 per million input tokens and $7.50 per million output tokens, Helium is not a bargain-bin model. Output tokens dominate agent bills, which is why the over-40% output reduction matters so much to the arithmetic: if a task that used to cost a fixed amount now uses roughly three-fifths the output, the effective price falls even at a higher list rate. But that is exactly the claim to verify on your own tasks before committing, and it is why the free-tier quota and data-use terms are the first thing to check. A model that is efficient on Google's tests and wasteful on yours is just expensive."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch three things over the next weeks: independent measurements of tokens per completed task, not just benchmark scores; whether free-tier access in AI Studio is generous enough for real subagent volume; and how the minimal thinking level behaves on routing and classification work, where latency matters more than depth. Google also reports safety improvements — successful biological red-teaming attacks cut by about three times versus Hydrogen, and a misaligned action in fewer than 1 in 1,000 multi-step agent runs in internal evaluations — which matter if workers touch production systems, but again are internal numbers until outsiders reproduce them."
+        }
+      ],
+      "checklist": [
+        "Check AI Studio and Gemini API free-tier quota and data-use terms for Helium before designing around it.",
+        "Pick ten fixed subagent tasks with known-good answers: repo lookup, scoped edit, research summary.",
+        "Run Helium against your current fast brain and record tokens per task, latency, and correctness.",
+        "Test the minimal thinking level separately on routing or classification calls.",
+        "Adopt Helium only for the worker slot it wins; keep planning and review on the larger model."
+      ],
+      "caveats": "Efficiency, discipline and safety figures are Google-reported, mostly from internal evaluations and live internal coding tests; benchmark scores come from the harnesses Google chose to publish. We have not run Helium on our own tasks, and free-tier quota and data-use terms still need checking before any cost conclusion. Vendor claims here stay claims until measured locally.",
+      "source_name": "Google — Introducing Gemini Helium",
+      "source_url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/"
+    },
+    {
+      "slug": "muse-glimmer-1-5",
+      "date": "2026-12-19",
+      "category": "Models",
+      "kicker": "Open-weight local agent model",
+      "title": "Muse Glimmer 1.5: A 30B Open-Weight Model That Claims a Million Tokens of Context in 32GB of RAM",
+      "summary": "The verdict: Muse Glimmer 1.5, Meta's December 18 open-weight release, is the most credible local-brain candidate in a while — a roughly 30B dense model that takes text, images and video, carries a context window beyond 1 million tokens, and ships under Apache 2.0 with quantized builds aimed at a single consumer GPU or 32GB machine. Meta reports DeepSWE v1.1 at 74.1 against 63.0 for Qwen4-35B-A3B, and Artificial Analysis puts it at 31 on its Intelligence Index v5.1, the highest open-weights score under 40B parameters. The catch is the usual one: the headline benchmarks are Meta's table, there is no hosted API from Meta at launch, and local speed on your hardware is yours to measure.",
+      "hook": "Apache 2.0 weights, 1M context, one consumer GPU — local agents grow up.",
+      "takeaways": [
+        "Glimmer 1.5 is a ~30B dense multimodal model under Apache 2.0, with INT4 and NVFP4 builds for 24–32GB machines.",
+        "Meta reports DeepSWE v1.1 74.1 vs Qwen4-35B-A3B 63.0; Artificial Analysis scores it 31 on Intelligence Index v5.1.",
+        "No Meta-hosted API at launch: the intended path is running it yourself, so hardware fit decides everything."
+      ],
+      "image": "img/muse-glimmer-1-5.jpg",
+      "problem": "A local model is the only brain with zero per-token cost, no quota, and no data leaving the house — which is why agent teams keep trying to make one work. The recurring failure is capability: small local models handle chat and summarization, then fall over on multi-step coding, tool use, and long context, so the team routes real work back to a hosted API and the local slot becomes a toy. The other failure is fit: a model that needs a server rack, or that cannot see images, cannot take the jobs a team actually has, like reviewing scene images or reading a whole repository.",
+      "solution": "Muse Glimmer 1.5 keeps the architecture and size of Glimmer 1.0 — about 29.6B parameters, dense, with a vision encoder — and, Meta says, gets its gains from training rather than scale. It accepts text, images and video and writes text, with a context length beyond 1 million tokens. Everything ships under Apache 2.0: full-precision BF16 weights, two 4-bit quantization-aware builds (INT4 for a wide range of hardware, NVFP4 for NVIDIA Blackwell), speculative-decoding drafter models, and an open-source inference engine, muse-inference. Meta also lists support in llama.cpp, ExecuTorch, vLLM and SGLang, so teams are not locked into one runtime.",
+      "benefit": "The deployment arithmetic is the story. With 4-bit KV-cache quantization, Meta says 32GB of RAM holds a million tokens of context; the INT4 weights plus a full 1M-token cache come to about 22.1 GiB, so a 24GB GPU fits a reduced context around 512K and a 32GB machine fits the whole thing. Meta reports average accuracy degradation of 2.0% for INT4 and 1.3% for NVFP4 across its benchmark set — the quantization tax is stated, not hidden. For a team with a capable home PC, that is a private, always-on worker for coding tasks, file lookups, and image or video checks, at the cost of electricity.",
+      "apply": "Trial it head-to-head against the local model already in your stack rather than against a hosted frontier model. On the home PC, run the INT4 build on five past builder tasks with known outcomes and five image quality checks, and measure tokens per second, memory use, and pass rate against the incumbent. If it wins the local slot, route privacy-sensitive and high-volume routine work to it and keep hosted models for planning and review. Check runtime support for your operating system first — upstream engine support is still landing, and launch-week tooling is where local models usually disappoint.",
+      "stats": [
+        {
+          "value": "~30B dense",
+          "label": "Parameters, text/image/video in, text out, Apache 2.0 weights"
+        },
+        {
+          "value": "74.1 vs 63.0",
+          "label": "DeepSWE v1.1, Glimmer 1.5 vs Qwen4-35B-A3B, Meta-reported"
+        },
+        {
+          "value": "22.1 GiB",
+          "label": "INT4 weights plus full 1M-token KV cache, Meta-reported"
+        },
+        {
+          "value": "31",
+          "label": "Artificial Analysis Intelligence Index v5.1, highest open-weights score under 40B"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "Glimmer 1.5 is a dense model, not a mixture of experts: every parameter is active on every token, which makes its memory footprint predictable and its speed dependent on memory bandwidth. The 4-bit builds shrink the weights, 4-bit KV-cache quantization shrinks the context memory, and the roughly 2.8B drafter models speed generation through speculative decoding — a small model proposes tokens, the big model verifies them. muse-inference, built on PyTorch, ExecuTorch and Helion, starts an HTTP server with tool calling and multi-session support, which is the shape an agent team needs: the local model becomes just another endpoint the coordinator can call."
+        },
+        {
+          "heading": "The benchmark jump, read carefully",
+          "body": "Meta's table shows a dramatic generational leap over Glimmer 1.0: DeepSWE v1.1 from 4.4 to 74.1, Terminal-Bench 4.1 from 0.5 to 34.9, OSWorld v2.1 from 1.9 to 32.1, Agents' Last Exam from 13.2 to 39.7. Against Qwen4-35B-A3B at the same xhigh reasoning setting, Meta reports leads on DeepSWE (74.1 vs 63.0), Terminal-Bench (34.9 vs 21.2) and FrontierCode (26.2 vs 16.1). Jumps that large usually mean the earlier model was barely trained for the task format, so read 1.5 as the first serious agentic release rather than a miracle. Artificial Analysis independently scoring it 31 on Intelligence Index v5.1 — seven points clear of Qwen4 35B A3B in its class — is the more reassuring signal."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against Qwen4-35B-A3B, the incumbent in many local setups, Glimmer 1.5 claims better agentic coding, a far longer context, and image and video input, under a clean Apache 2.0 license with no revenue or hosting condition. Against hosted fast models, it trades speed and polish for zero per-token cost, privacy, and no quota — and it will be slower on consumer hardware than a hosted API feels. Against larger open models, its whole pitch is fit: performance Meta says previously needed hundreds of billions of parameters, in a package one consumer GPU can hold. Each comparison is a different slot; Glimmer's claim is specifically the local worker slot."
+        },
+        {
+          "heading": "Where it fits a real team",
+          "body": "Three jobs suit it immediately. First, the always-on local brain for routine builder and lookup tasks, where zero marginal cost changes how freely you can fan out subagents. Second, image and video quality checks — scene-image review, screenshot comparison, document understanding — because multimodal input is built in rather than bolted on. Third, privacy-sensitive work that should never leave the house: personal documents, unreleased manuscripts, family photos. A 1M-token context also makes whole-repository or whole-book questions practical locally, which is where smaller-context local models usually force awkward chunking."
+        },
+        {
+          "heading": "Risks and open questions",
+          "body": "Meta is not serving Glimmer 1.5 on its own API at launch, so there is no hosted fallback from the source; third-party hosting may appear, but the intended path is local. Benchmarks are Meta's table at xhigh reasoning effort — the most expensive setting — and independent reproduction on consumer hardware is still ahead. Open weights also mean safety tuning can be removed by fine-tuning, which Meta itself notes; results apply to the released checkpoint. And factual reliability is the known weak side of models in this class: treat Glimmer as an agent and coder that must show its work, not as an encyclopedia. Finally, check platform support in your runtime of choice before planning around it."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch independent DeepSWE and Terminal-Bench reproductions, tokens-per-second reports on 24GB and 32GB consumer hardware, and how quickly llama.cpp, vLLM and SGLang support matures from listed to boring. The other signal is whether third-party hosts pick it up, which would give teams a hosted trial path before committing hardware time. If the local numbers hold, the interesting shift is economic: a capable private worker makes hosted tokens a deliberate purchase for judgment, not a default tax on every lookup."
+        }
+      ],
+      "checklist": [
+        "Confirm your machine fits the INT4 build: about 22.1 GiB for weights plus full 1M context, less at reduced context.",
+        "Pick a runtime you already trust — muse-inference, llama.cpp, vLLM or SGLang — and check platform support.",
+        "Run five past builder tasks with known outcomes against your current local model; record pass rate and speed.",
+        "Run five image quality checks to test the multimodal input on work you actually have.",
+        "Route routine and private work local only if it wins; keep hosted models for planning and review."
+      ],
+      "caveats": "Headline benchmarks are Meta-reported at xhigh reasoning effort; Artificial Analysis's 31 on Intelligence Index v5.1 is the main independent score so far. We have not run Glimmer 1.5 on our own hardware, and local speed, runtime maturity on each platform, and factual reliability all need first-hand measurement. Memory figures exclude some runtime buffers, per Meta's own accounting.",
+      "source_name": "Meta Research — Muse Glimmer 1.5",
+      "source_url": "https://research.meta.ai/blog/muse-glimmer-1-5"
+    },
+    {
+      "slug": "vibe-app-security-audit",
+      "date": "2026-12-19",
+      "category": "Opportunities",
+      "kicker": "Product opportunity",
+      "title": "Opportunity: Vibe-Coded Apps Ship With the Database Door Open — Sell the Audit, the Fix, and the Re-Scan",
+      "summary": "The verdict: a pre-launch security audit and fix pack for AI-built apps is a real, already-priced market with a clear wedge left open. Founders ship Lovable, Bolt and Replit apps that look finished while their database is readable by anyone, and freelancers already charge $95 to $590 for a row-level-security audit and $350 to $2,400 for an audit with a fix report. What nobody sells well is the loop: automated checks for whether the security rules are actually correct, a plain-English report with reproduction evidence, a generated fix, and a re-scan on the next deploy — because the next vibe-coded change is what re-opens the hole.",
+      "hook": "The app looks finished. The database is public. Founders will pay to know.",
+      "takeaways": [
+        "Scans keep finding AI-built apps with publicly readable databases, mostly from missing or wrong Supabase row-level security.",
+        "Freelancers already charge $95–$590 for RLS audits and $350–$2,400 for audit-plus-fix reports.",
+        "The open wedge is correctness checking plus re-scan on deploy, sold as checked-for-these-patterns, never certified secure."
+      ],
+      "image": "img/vibe-app-security-audit.jpg",
+      "problem": "Non-technical founders build real businesses with AI app builders, and the failure mode is invisible: the app works, the preview looks right, and underneath, the database answers anyone who asks. In these stacks the browser talks directly to Supabase with a public key, so the only thing deciding who sees which rows is Row-Level Security — per-table rules that must be turned on and must match the app's logic. Skip either step, or accept the permissive policy that makes an error message disappear, and every user's data is public. The founder finds out from a researcher, a competitor, or a customer — after launch, when the damage is reputational as well as technical.",
+      "solution": "Sell a pre-launch audit and fix pack built for this exact stack. With the owner's authorization, connect the GitHub repo and the Supabase or Firebase project read-only, then run automated checks: row-level security present and correct per table, broken object-level authorization (can user A read user B's records by changing an ID), exposed secret keys in the frontend, unprotected admin and webhook routes, and storage rules. Deliver a plain-English report where every finding carries reproduction evidence a founder can see, plus a generated fix — SQL migration or pull request — and a re-scan that proves the fix held. As a proposal, price it at $49 per scan, $149 for the fix pack, and $29 a month for re-scan on every deploy.",
+      "benefit": "The demand is not hypothetical; it is already priced. Live freelance gigs charge $95, $245 and $590 for tiers of Lovable/Bolt/Supabase RLS audit, and $350 to $2,400 for an audit with a graded fix report, with rescue and audit freelancers running $40 to $150 or more per hour. The scans behind those gigs are grim: one seller cites an independent scan of more than 23,000 AI-built apps where 96% of critical findings traced to missing Supabase row-level security, and researchers scanning Lovable projects reported tens of thousands returning database records to anyone who asked, including passport numbers and payment details. Founders are already paying strangers to answer one question: is my app leaking?",
+      "apply": "Start where the money already moves: offer the audit as a productized service to founders about to launch, with the automated scan doing the first pass and a senior engineer reviewing findings before they ship. The wedge against one-off freelance audits is the re-scan: platform checks flag whether security policies exist, marketplaces sell a manual look once, and neither watches the next deploy. A $29 monthly re-scan tied to deployment turns a one-time rescue into recurring revenue and catches the regression the founder's next prompt introduces. Keep the promise narrow and honest — checked for these patterns, with evidence — and require owner authorization before touching any project.",
+      "stats": [
+        {
+          "value": "$95–$590",
+          "label": "Live freelance pricing for Lovable/Bolt/Supabase RLS audit tiers"
+        },
+        {
+          "value": "$350–$2,400",
+          "label": "Live freelance pricing for security audit plus fix report"
+        },
+        {
+          "value": "96%",
+          "label": "Share of critical findings traced to missing Supabase RLS in a scan of 23,000+ AI-built apps, as cited by a seller"
+        },
+        {
+          "value": "$49 / $149 / $29",
+          "label": "Proposed scan / fix pack / monthly re-scan pricing — a proposal, not market data"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Why the hole keeps reopening",
+          "body": "AI builders generate the table and the interface first; security rules come later, if at all. When a policy error blocks the preview, the fastest fix an agent finds is a permissive policy that lets everyone read everything — the app works, the demo looks fine, and the data is public. Recent code-level research suggests the risk has moved from missing rules to wrong ones: in one sample of 38 public Lovable codebases, only a small share had row-level security switched off, but about a quarter had at least one serious policy flaw, such as policies letting anyone update or delete every row. Checking that a policy exists is no longer enough; someone has to check that it is correct, and that is a testable, automatable claim."
+        },
+        {
+          "heading": "What the product actually checks",
+          "body": "The checklist writes itself from the failure signatures: row-level security enabled on every table with policies that match ownership; object-level authorization tested with two real accounts, so changing an ID in a request cannot reach another user's records; secret and service-role keys absent from the frontend bundle; admin routes and webhooks requiring authentication and signature checks; storage buckets private unless deliberately public; and views that do not bypass table rules. Each check produces evidence — the request that returned another user's row, the key found in shipped code — because a founder who cannot read SQL can still understand a screenshot of their own customer list returned without a login."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Platform scans are free and improving, but they check presence more than correctness, and the builders themselves say scans cannot guarantee a secure app. Freelance audits are thorough and already trusted, but they are manual, one-off, and priced per engagement — and the app changes the week after. General security scanners aim at traditional web apps with a backend server, not at browser-to-database stacks where a public key is normal and the rules are the whole defense. The proposed product sits in the gap: stack-specific correctness checks, founder-readable evidence, generated fixes, and a re-scan loop. Its weakness is trust: a founder must grant read access to their project, which is exactly why evidence and narrow promises matter."
+        },
+        {
+          "heading": "The business shape",
+          "body": "The proposal prices — $49 a scan, $149 for the fix pack, $29 a month for re-scan on deploy — sit deliberately below the $95 to $590 manual audit tiers, because automation does the first pass and the human reviews exceptions. The scan is the wedge product: cheap enough to buy before launch, concrete enough to share with a co-founder or investor. The fix pack monetizes the findings. The subscription is the business: every deploy re-runs the checks, so the founder is buying the absence of a specific, named disaster, month after month. Senior-engineer credibility is the unfair advantage here — the report has to read like someone who has actually secured production systems wrote it."
+        },
+        {
+          "heading": "Risks and liability",
+          "body": "This market punishes overclaiming. Sell checked for these patterns, never secure or certified; a configuration audit is not a penetration test or a compliance audit, and the existing sellers say so explicitly. Require written owner authorization before testing any app, work read-only until a fix is approved, and treat any customer data encountered as toxic — evidence should prove exposure without hoarding the exposed data. Competition is forming fast on the marketplaces, so speed and the re-scan wedge matter more than a longer checklist. Platform improvements are the slow risk: if builders make correct policies the default and verify them on every publish, the audit shrinks to the long tail of older apps — which, given how many already exist, is still a large tail."
+        },
+        {
+          "heading": "First version, smallest trial",
+          "body": "The smallest honest trial is a concierge version: run the automated checks on a handful of real founder apps with permission, hand-review every finding, and deliver the evidence report and fix SQL manually before building self-serve anything. That validates the two unknowns that matter — whether the checks find real, founder-recognized problems, and whether founders pay the proposed prices without a marketplace's trust machinery. If both hold, automate the report and fix generation, then wire the re-scan to deployment webhooks. The checklist below is that path in order."
+        }
+      ],
+      "checklist": [
+        "Build the checker for one stack first: Supabase row-level security correctness, exposed keys, and object-level authorization with two test accounts.",
+        "Run it, with written owner authorization, on a handful of real AI-built apps and hand-review every finding.",
+        "Deliver evidence-first reports and fix SQL manually; test the proposed $49 scan and $149 fix-pack prices.",
+        "Automate report and fix generation only after founders confirm the findings matter to them.",
+        "Add re-scan on deploy at the proposed $29 a month, with checked-for-these-patterns language throughout."
+      ],
+      "caveats": "Market prices are live freelance listings, which show asking prices, not completed sales volume. Scan figures come from researchers and sellers with their own methods and incentives — the 96% figure is cited by a gig seller, and large-scale leak counts are as reported by the scanning firms. Proposed pricing is our proposal, not observed market data. We have not sold this product; willingness to pay outside marketplaces is unproven.",
+      "source_name": "Fiverr — Lovable/Bolt/Supabase RLS audit gigs",
+      "source_url": "https://www.fiverr.com/nicolas_mosca/audit-your-lovable-bolt-supabase-app-for-rls-and-security"
+    },
+    {
       "slug": "opencode-2-6-rune",
       "date": "2026-12-19",
       "category": "Tools",
