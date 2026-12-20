@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "spannercg-shared-code-graph",
+      "date": "2026-12-20",
+      "category": "Tools",
+      "kicker": "Shared code graph for coding agents",
+      "title": "SpannerCG: Google Open-Sourced a Shared Code Graph So Agents Stop Grepping — Up to 50% Fewer Tokens, Google Says",
+      "summary": "The verdict: SpannerCG, open-sourced by Google Cloud in December under the MIT license, is the most direct attack yet on the dumbest line in an agent bill — searching. Google says coding agents often spend 40% to 60% of their turns and token budget just finding code, and that in internal A/B tests on large multi-file repositories SpannerCG let agents use up to 50% fewer tokens and make up to 65% fewer tool calls. The idea is simple: index each repository once into a shared graph on Spanner, and every engineer's agent queries that graph instead of re-scanning files. The catch is equally simple: the shared team version runs on a paid Spanner Enterprise instance, so the savings have to clear real infrastructure cost — which is why the free local trial matters.",
+      "hook": "Index the codebase once. Every agent queries the graph instead of grepping.",
+      "takeaways": [
+        "SpannerCG indexes symbols, call paths and cross-repo dependencies into Spanner; agents query it over MCP instead of scanning files.",
+        "Google reports up to 50% fewer tokens and up to 65% fewer tool calls in internal A/B tests — ceilings, not averages.",
+        "Local trials run free in Docker via Spanner Omni; the shared team graph needs a paid Spanner Enterprise instance."
+      ],
+      "image": "img/spannercg-shared-code-graph.jpg",
+      "problem": "Ask a coding agent how a payment request reaches the database and watch what it does first: grep, open files, grep again, open more files, re-read what it already saw. Google puts the search share at 40% to 60% of conversation turns and token budget on production codebases, before a line of code is written. Worse, everything loaded early is re-sent on later turns, so search waste compounds. Local code-graph tools already help one machine, but a team ends up with every builder indexing the same repositories separately, each graph slightly different, none of them covering the repositories nobody cloned.",
+      "solution": "SpannerCG moves the graph to shared infrastructure. A platform team indexes each repository once — syntax structure, symbol definitions, call paths and cross-repository dependencies — and publishes the graph to a Spanner instance. Every engineer's agent then reads that same graph through MCP: ask how something works and get the exact source, the call paths and the blast radius in one call, including for repositories never checked out locally. It ships as plugins for Claude Code, Codex and Antigravity, with a CLI for other MCP-compatible agents, and it is derived from the open-source CodeGraph project under the MIT license.",
+      "benefit": "The benefit is not a smarter model; it is fewer wasted turns for every model you already use. Deterministic graph traversal replaces probabilistic file hunting, so answers about callers, dependencies and impact come from compiler-verified references where SCIP artifacts are supplied — TypeScript and JavaScript, Python, Java, Kotlin, C#, Go, Rust, Ruby and C/C++ — instead of name matching. For a team running several builders across several repositories, one shared, identical graph also removes a subtle failure mode: two agents reasoning from two different pictures of the same codebase. And because source files stay in your environment while only graph metadata lives in your Spanner instance, the privacy boundary is one a platform team can actually approve.",
+      "apply": "Do not start with the paid shared instance. Start local and free: run Spanner Omni in Docker, index one real repository, and run ten fixed lookup and impact questions — who calls this, what breaks if this changes, where is this defined — against your current local graph tool or plain search. Compare tokens, tool calls and answer correctness. Only if the local trial shows the graph answering questions your current setup fumbles, or answering them far cheaper, does the shared version earn a look — and then the comparison is the Enterprise instance cost against measured token savings across the whole team, not against Google's headline percentages.",
+      "stats": [
+        {
+          "value": "40–60%",
+          "label": "Share of agent turns and tokens Google says goes to searching code"
+        },
+        {
+          "value": "Up to 50% fewer",
+          "label": "Tokens in Google's internal A/B tests on large multi-file repos"
+        },
+        {
+          "value": "Up to 65% fewer",
+          "label": "Tool calls in the same Google internal A/B tests"
+        },
+        {
+          "value": "1–3 nodes",
+          "label": "Spanner Enterprise instance size for the shared team graph — paid"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "Two roles, deliberately separated. The platform team onboards repositories: a census step classifies files and excludes test fixtures that poison name resolution, then indexing builds the graph and publishes it, with a sync step transferring only changed files after merges. Individual engineers do none of that — they install the plugin or run one connect command, and their agent attaches automatically to any onboarded repository, identified by a small committed file carrying only the repository ID and exclude patterns, never cloud coordinates. A dashboard lists what the instance serves, so an agent can answer questions about a service its owner never cloned."
+        },
+        {
+          "heading": "The numbers, with their meaning",
+          "body": "Up to 50% fewer tokens and up to 65% fewer tool calls are ceilings from Google's internal A/B tests comparing standard agent file search against SpannerCG across open-source repositories. Google itself says savings varied with codebase structure, language, model reasoning effort and harness output limits, and it does not disclose how many repositories, which models, or which harnesses were tested. Read the figures as proof the mechanism can matter a lot on large multi-file codebases, not as a rate card. Even at half strength, though, the arithmetic is interesting for any team whose agents spend the 40% to 60% search share Google describes — which is exactly what a local trial can measure on your own questions."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against a local code graph, SpannerCG's delta is sharing and scope: one graph, indexed once, identical for every builder, spanning repositories nobody has checked out, with compiler-verified references where SCIP artifacts exist. A local tool wins on cost and simplicity — no cloud instance, no platform role, no IAM. Against plain grep and file reading, the graph wins whenever the question is structural — callers, call paths, blast radius — and loses nothing on simple text search, which agents still have. Against embedding-based code search, the graph's edge is determinism: references are exact where SCIP verifies them, rather than similar-looking. The honest summary: if one person works in one repository, local is enough; the shared graph is a team-scale answer to a team-scale waste."
+        },
+        {
+          "heading": "The cost catch",
+          "body": "The code is MIT-licensed and free; the shared home for the graph is not. The recommended team setup is a Spanner Enterprise edition instance autoscaling between 1 and 3 nodes, billed while it exists, plus the platform work of onboarding repositories, wiring CI sync, and granting read roles. That is a real, ongoing line item to set against token savings that Google measures as ceilings. The local path avoids it entirely: Spanner Omni in Docker runs the whole thing on one machine with no Google Cloud project or credentials, explicitly intended for experimentation. Price the shared version only after a local trial gives you your own savings number."
+        },
+        {
+          "heading": "Language and agent coverage",
+          "body": "Structural extraction covers dozens of languages with no per-language setup — TypeScript, Python, Go, Rust, Java, C#, PHP, Ruby, C and C++, Kotlin, Scala, Swift and more, down to COBOL and Terraform — and multi-language repositories index into one graph. Compiler-verified accuracy through SCIP is narrower: TypeScript and JavaScript, Python, Java, Kotlin, C#, Go, Rust, Ruby and C/C++; everything else resolves references by best-effort name matching. On the agent side, plugins cover Claude Code, Codex and Antigravity, the installer detects Cursor, opencode, Gemini CLI and others, and any MCP-compatible agent can use the CLI. The CLI needs Node.js 22.16 or later."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch for independent token and tool-call measurements on real team codebases, latency figures for graph queries inside agent loops, and how the sync story behaves in CI at merge volume — a stale graph that agents trust is worse than no graph. Also watch whether the local Omni path stays a first-class citizen or becomes a demo for the paid instance; its health decides whether small teams can adopt the idea without the infrastructure bill. Google's own framing is the right test: if searching really is 40% to 60% of the spend, whoever removes it cheapest wins, and this is the first shared-graph attempt from a major cloud."
+        }
+      ],
+      "checklist": [
+        "Run Spanner Omni locally in Docker and index one real repository — no cloud project, no paid instance.",
+        "Write ten fixed lookup and impact questions with known answers before you start.",
+        "Run them through SpannerCG and your current search or local graph; record tokens, tool calls, correctness.",
+        "Add SCIP artifacts for your main language and check whether answers get compiler-exact.",
+        "Price the shared Enterprise instance only against your measured savings, not Google's ceilings."
+      ],
+      "caveats": "The 50% and 65% figures are Google-reported ceilings from internal A/B tests with undisclosed repositories, models and harnesses; no independent reproduction exists yet, and we have not run SpannerCG ourselves. Shared-mode pricing depends on Spanner Enterprise rates for your region and usage, which we did not quote. Local Omni resource needs are real — the documented example uses 4 CPUs — so trial on a machine that can spare them.",
+      "source_name": "Google Cloud Blog — Cut AI coding agent token costs with code graphs on Spanner",
+      "source_url": "https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner"
+    },
+    {
+      "slug": "intellect-4",
+      "date": "2026-12-20",
+      "category": "Models",
+      "kicker": "Open-weight model for long agent runs",
+      "title": "INTELLECT-4: A 284B Open-Weight Model Trained to Run Agents for Hours — Free to Try, $0.10 a Million to Keep",
+      "summary": "The verdict: INTELLECT-4, released by Prime Intellect on December 18, is worth a serious trial as a long-horizon agent brain — not for single-turn brilliance, but because it was post-trained natively as a recursive language model: it writes Python in a persistent kernel, calls tools from code, delegates to sub-agents and compacts its own context to keep working past the window. It is a 284B mixture-of-experts model with 13B active parameters, a 1M-token context and MIT-licensed weights, hosted on OpenRouter at $0.10 per million input tokens and $0.40 per million output, with a free route whose traces train the next version. That free route is for public work only; the paid price is cheap enough that privacy costs almost nothing.",
+      "hook": "Trained to delegate, compact, and keep going — at ten cents a million.",
+      "takeaways": [
+        "284B total / 13B active parameters, 1M context, MIT weights, post-trained from DeepSeek-V4-Flash-Base as a recursive language model.",
+        "OpenRouter pricing: free route that collects traces, or $0.10/M input, $0.40/M output, $0.01/M cached.",
+        "Benchmarks are vendor-run with INTELLECT-4 in its co-designed harness and rivals in theirs — promising, not settled."
+      ],
+      "image": "img/intellect-4.jpg",
+      "problem": "Most models are trained to answer; agent work needs a model that can operate. A long builder or research run means holding a plan across hundreds of tool calls, remembering what was tried, handing subtasks to helpers, and surviving the moment the context window fills up. Bolt those behaviors on with prompting and they fray: the agent forgets, repeats itself, or drowns in its own transcript. Teams end up paying frontier prices for stamina, or accepting that cheap models are only good for short, supervised bursts.",
+      "solution": "Prime Intellect post-trained INTELLECT-4 for stamina from the start. Starting from the DeepSeek-V4-Flash base, they ran the full stack themselves — data generation, supervised fine-tuning, asynchronous reinforcement learning and evaluation — training the model natively as a recursive language model inside Prime Agent, their harness for multi-agent, long-horizon work. In that harness the model writes Python in a persistent kernel, calls tools from code rather than one at a time, hands subtasks to sub-agents, and compacts its own context to continue past the end of the 1M-token window. The weights are MIT-licensed, and the training stack that produced them — prime-rl, verifiers and Prime Agent — is open-sourced alongside.",
+      "benefit": "The combination is what matters: open weights you can inspect and eventually self-host, a context window large enough for whole-repository or whole-document work, agent behaviors trained in rather than prompted on, and hosted pricing that makes experimentation nearly free. At $0.10 per million input tokens with cached input at $0.01, the repeated-context pattern of agent loops — resending a large working set every turn — is exactly what the pricing rewards. For a team building autonomous runs where compaction and delegation decide success, this is the first open model whose training objective matches the job description.",
+      "apply": "Trial it where stamina is the test, on public or non-sensitive work first. Run a fixed evaluation set plus a handful of long research or builder tasks through the paid OpenRouter route — the price is low enough to skip the trace-collecting free tier for anything private — and compare pass rate, total tokens and wall-clock against your current free and cheap brains. Test it inside Prime Agent, since that is the harness it was co-designed with, and separately through your own harness, because the gap between those two numbers tells you how much of the performance is the model and how much is the marriage. Self-hosting is not the first step; 284B parameters is a multi-GPU commitment.",
+      "stats": [
+        {
+          "value": "284B / 13B",
+          "label": "Total / active parameters, mixture of experts, MIT weights"
+        },
+        {
+          "value": "1M tokens",
+          "label": "Context window, with self-compaction to work past it"
+        },
+        {
+          "value": "$0.10 / $0.40",
+          "label": "OpenRouter price per million input / output tokens; $0.01 cached"
+        },
+        {
+          "value": "64.3",
+          "label": "APEX-Agents 1.1 pass@1, Prime Intellect-reported, vs 55.3 for its DeepSeek base sibling"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "A recursive language model treats its own context as something to program against, not just read. INTELLECT-4 keeps a persistent Python kernel alive across the run, so intermediate results, files and computations persist as variables instead of being re-derived from transcript. Tool calls happen from code, which means loops, filtering and batching happen in one step rather than one model turn per call. Subtasks go to sub-agents with their own context, and when the main context fills, the model compacts it — summarizing its own working state to continue. Prime Intellect trained these behaviors with reinforcement learning at scale: 1,130 steps over 9.5 days, more than 5M rollouts, single rollouts running up to 48 hours."
+        },
+        {
+          "heading": "The benchmark picture, read carefully",
+          "body": "Prime Intellect reports INTELLECT-4 matching or beating larger open models especially on long-horizon and knowledge work: APEX-Agents 1.1 at 64.3 against 55.3 for DeepSeek-V4-Flash-0731, AutomationBench at 74.5, Terminal-Bench 2.1 at 81.0, DeepSWE 1.1 at 58.0. The honest reading needs the method: INTELLECT-4 was evaluated in Prime Agent, the harness it was co-designed and trained for, while rivals ran in production harnesses like Claude Code and Pi, and for each benchmark the higher of the published score and Prime Intellect's own run was reported. That is a defensible way to show a model at its best, and also exactly why independent, same-harness numbers are the ones to wait for."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against its own base, DeepSeek-V4-Flash, the post-training is the product: same 13B-active shape, agent behaviors and long-horizon scores the base does not claim. Against free hosted brains, INTELLECT-4's edge is stamina and price transparency — a paid route at $0.10 a million with no quota games, plus weights you can take elsewhere. Against frontier hosted models, it is not claiming the intelligence crown; it is claiming the long-run worker slot at a fraction of the price. Against local open models, it is far too big to self-host casually, so the open weights are an exit option and an audit trail, not a home deployment. Each comparison is a different slot; this model's slot is the long, delegated, self-compacting run."
+        },
+        {
+          "heading": "The free tier's price",
+          "body": "The free route — in Prime Agent and as the :free variant on OpenRouter — collects interaction traces to train INTELLECT-4.1. Prime Intellect says so plainly, and it is a fair trade if you know about it: public research, open-source code and throwaway tasks are fine; private repositories, customer data and anything confidential are not. The unusual part is how cheap the alternative is. At $0.10 per million input and $0.01 cached, keeping private work off the free tier costs pennies per run, which removes the usual excuse. Treat free as a demo with a data price, paid as the real product."
+        },
+        {
+          "heading": "What the open stack means",
+          "body": "Releasing prime-rl, verifiers and Prime Agent with the weights makes this a reproducibility release as much as a model release: the data pipeline produced 5.2M supervised sequences and about 21,400 reinforcement-learning tasks across software engineering, terminal work and enterprise knowledge work, and the recipes are published for others to run. For a team, the practical value is twofold — the harness is inspectable, so agent behavior can be debugged rather than guessed at, and the training path exists if a smaller, specialized descendant is ever worth building. Most teams will never train anything; knowing the stack is open still changes the trust calculation."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch independent same-harness evaluations, how long the free route and current pricing last, and whether more hosts appear beyond the launch provider — a single upstream host means availability and price rest on one party. Watch also whether the recursive behaviors survive outside Prime Agent; if delegation and self-compaction only work in the co-designed harness, adoption means adopting the harness too, which is a bigger decision than swapping a model endpoint. And watch INTELLECT-4.1: the trace-collection design means the free tier is quite literally training its successor, so the improvement cadence is part of the offer."
+        }
+      ],
+      "checklist": [
+        "Use the paid OpenRouter route for anything private; keep the trace-collecting free route for public work only.",
+        "Run a fixed evaluation set plus five long research or builder tasks; record pass rate, tokens and wall-clock.",
+        "Test inside Prime Agent and through your own harness separately to see how much is model vs marriage.",
+        "Compare against your current free and cheap brains on the same tasks, not against benchmark tables.",
+        "Decide the slot it would fill — long delegated runs — before judging it as a general chat model."
+      ],
+      "caveats": "Benchmarks are Prime Intellect's, with INTELLECT-4 in its co-designed Prime Agent harness, rivals in other harnesses, and the better of published or in-house scores reported per benchmark. Pricing and the free route are as listed on OpenRouter at release and can change; the free tier collects traces for training INTELLECT-4.1. We have not run INTELLECT-4 on our own tasks yet, and self-hosting hardware requirements were not independently verified.",
+      "source_name": "Prime Intellect — INTELLECT-4",
+      "source_url": "https://www.primeintellect.ai/blog/intellect-4"
+    },
+    {
+      "slug": "kindle-plus-income-cliff-detector",
+      "date": "2026-12-20",
+      "category": "Opportunities",
+      "kicker": "Product opportunity",
+      "title": "Opportunity: Kindle+ Authors Watched Income Fall Off a Cliff — Sell the Diagnosis and the Wide-Exit Plan",
+      "summary": "The verdict: since Amazon migrated Kindle Unlimited to Kindle+ in October 2026, some indie authors report income collapsing with no clear explanation — one author with over 15 books describes page reads falling from about 2,000 a day to 300 or less, and daily income from double digits to about a dollar by early December, while support said nothing had changed. Authors already pay $5.99 to $249 a month for royalty trackers, but trackers only show the numbers; none diagnoses them. The open product is a cliff detector: upload KDP reports, get per-title anomaly detection against a pre-October baseline, an honestly-labelled estimate of missing income, an evidence pack for Amazon support, and a sequenced plan to go wide as each title's exclusivity expires.",
+      "hook": "Trackers show the cliff. Nobody diagnoses it or plans the exit.",
+      "takeaways": [
+        "One author reports KENP falling from ~2,000 to ≤300 pages a day and income to ~$1 a day after the Kindle+ migration.",
+        "Authors already pay for royalty visibility: ScribeCount $5.99–$34.99/mo, Book Report $19–$249/mo, Publisher Champ $16.99–$29.99/mo.",
+        "The wedge is diagnosis plus exit plan — baseline detection, evidence pack, per-title wide migration — never a promise Amazon repays."
+      ],
+      "image": "img/kindle-plus-income-cliff-detector.jpg",
+      "problem": "Exclusivity is a bet: an author gives Amazon the only copy of an ebook in exchange for page-read income through Kindle Unlimited, now Kindle+. When that income collapses overnight, the author cannot tell whether readers left, reporting broke, or the royalty pool shifted — and Amazon's answers, by this author's account, ranged from nothing is wrong to a reporting fix promised for the 15th that did not restore baseline in the November finalization. She unenrolled all of her books, with titles leaving the platform between now and February, and plans to distribute wide through Kobo, Apple Books and Google Books if nothing changes. Multiply that decision by every author watching the same graph, and the pain is not tracking — it is not knowing what happened or what to do next, title by title, deadline by deadline.",
+      "solution": "Build the diagnosis layer the trackers lack. The author uploads KDP reports — no account login, no password handed to a stranger — and the product builds a per-title baseline from pre-October history, detects the cliff against normal variance, and separates platform-wide drops from title-specific ones like a promo ending or ads stopping. It estimates missing page reads and income as a range with a confidence band, clearly labelled an estimate. It assembles a support evidence pack: dated series per title, the baseline, the drop, and confounders noted, in a form an author can paste into a support case. And when the author decides to leave, it sequences the wide exit by each title's Select expiry date — which book can go to Kobo, Apple and Google when, and what to prepare before each date.",
+      "benefit": "The willingness to pay is already proven by the tracker market: ScribeCount charges $5.99 to $34.99 a month by income, Book Report $19 to $249, Publisher Champ $16.99 to $29.99, and several tools exist below those tiers — authors pay monthly just to see their own numbers clearly, because Kindle+ income is an estimate in every tool until KDP finalizes the month near the 15th. A diagnosis product priced inside that range — as a proposal, $19 a month during migration or a $49 one-off audit — is not asking authors to value a new category; it is asking them to pay tracker money for the answer trackers do not give, at the exact moment the answer decides whether they stay exclusive or go wide.",
+      "apply": "Start with the audit, not the platform. Offer a one-off cliff audit to authors who saw an October-or-later drop: they upload reports, you return the baseline analysis, the estimate with its band, the evidence pack and the exit sequence, hand-checked before it ships. That validates the two unknowns — whether the detection matches what authors believe happened, and whether they pay for diagnosis rather than another dashboard — before building self-serve anything. The subscription, if it comes, is the migration companion: watching each title's expiry, confirming wide listings are live, and tracking whether wide income replaces the cliff. Keep every number honest: estimates labelled estimates, no promise that Amazon will repay anything.",
+      "stats": [
+        {
+          "value": "~2,000 → ≤300",
+          "label": "Daily KENP page reads before and after, one author with 15+ books, her account"
+        },
+        {
+          "value": "~$1/day",
+          "label": "Her reported daily income by early December, from double digits before October"
+        },
+        {
+          "value": "$5.99–$249/mo",
+          "label": "What authors already pay royalty trackers, from ScribeCount's floor to Book Report's ceiling"
+        },
+        {
+          "value": "$49 / $19",
+          "label": "Proposed one-off audit / monthly migration price — a proposal, not market data"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What actually happened, as far as anyone can tell",
+          "body": "In October 2026 Amazon migrated Kindle Unlimited to Kindle+, combining ebooks and audiobooks in one program. Amazon assured authors nothing would change except accessibility. By this author's account, many indie authors instead saw reader bases slashed seemingly overnight, orders halted and page reads falling off a cliff, with a second, steeper drop for many since December 1. Support responses she describes were inconsistent: nothing is wrong, books are not competitive enough, or a reporting problem would be handled by the 15th — the royalty finalization date — after which most did not see baseline return. Whether it is misreporting, a shifted royalty pool, or reader behavior, nobody outside Amazon knows, and that uncertainty is precisely the product's reason to exist."
+        },
+        {
+          "heading": "Why trackers do not solve this",
+          "body": "The tracker market is mature and good at its job: importing sales from many stores, valuing page reads at an estimated rate until finalization, showing profit after ad spend, even managing campaigns. What none of the compared tools claims to do is diagnose: no baseline model that says this drop is outside your normal variance and started on this date, no estimate of underreported reads, no evidence pack formatted for a support dispute, and no per-title plan for leaving exclusivity. That is not a criticism — dashboards show; diagnosis interprets. The gap is real because the event is new: a platform migration that may have broken the numbers authors steer by."
+        },
+        {
+          "heading": "How the diagnosis would work",
+          "body": "Uploaded KDP reports carry daily page reads, orders and royalties per title and marketplace. The product fits each title's pre-October baseline — level, trend, weekly pattern, promo and ad confounders the author flags — then tests the post-migration series against it: when did the break start, how large is it against normal variance, and is it shared across the catalog or specific to titles? Missing income is estimated as the gap between baseline expectation and reported actuals, presented as a range whose width reflects baseline uncertainty, never as a single owed figure. The evidence pack is the same analysis rendered for a support agent: dates, series, baseline, drop, confounders addressed. The exit planner reads each title's enrollment end date and works backward: prepare wide listings, metadata and pricing before expiry, publish as each title frees up."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against doing nothing, the product sells certainty about the shape of the problem and a dated plan, where the alternative is refreshing a dashboard and hoping. Against the trackers, it is a complement that could equally be a feature they add — which is the main competitive risk, since ScribeCount, Book Report and Publisher Champ already hold the data connection and the customer. The defense is focus and speed: a migration-window product that ships the diagnosis now, while the cliff is the conversation, and the exit plan no dashboard is built to give. Against author communities and forums, which currently provide the diagnosis socially, the product offers per-title numbers instead of anecdotes — your baseline, your break date, your expiry sequence."
+        },
+        {
+          "heading": "Risks and honesty constraints",
+          "body": "This product lives next to other people's livelihoods, so the honesty rules are the business rules. Never promise Amazon will repay, restore or even respond; the estimate is an estimate, and the cause of the drop is unknown — reporting error, pool shift and reader behavior are all live explanations, and the product must say so. Upload-based analysis avoids holding KDP credentials, which removes the scariest trust barrier, but royalty data is still sensitive and must be treated that way. The window may also close: if Amazon fixes reporting or authors finish migrating, demand falls — which argues for the one-off audit first and against building a heavy platform on a possibly temporary cliff."
+        },
+        {
+          "heading": "First version, smallest trial",
+          "body": "The smallest honest trial is concierge: recruit a handful of authors who saw the drop, take their report uploads, and deliver the audit by hand — baseline, break detection, estimate band, evidence pack, exit sequence — then ask the only question that matters: was this worth $49, and would you pay $19 a month while you migrate? Their answers validate detection quality against lived experience and pricing against tracker budgets simultaneously. Automate the report parsing and baseline fitting only after the manual version proves authors recognize their own story in the analysis. The checklist below is that path in order."
+        }
+      ],
+      "checklist": [
+        "Build report-upload parsing and per-title baseline fitting; no KDP login, ever.",
+        "Recruit authors who saw an October-or-later drop and deliver hand-checked cliff audits.",
+        "Test the proposed $49 one-off audit price and the evidence pack against real support cases.",
+        "Add the per-title wide-exit sequence keyed to each book's Select expiry date.",
+        "Offer the $19 monthly migration companion only if audit customers ask to be watched through the move."
+      ],
+      "caveats": "The income-collapse account is one author's published story, consistent with what she reports hearing from other authors, but not independently verified across the author population; Amazon's position, as she describes it, is that nothing changed or that reporting would be fixed. Tracker prices are as compared on November 24, 2026, and proposed pricing is our proposal, not observed sales. We have not sold this product, and whether authors pay for diagnosis beyond dashboards is unproven.",
+      "source_name": "Renee Dugan — I'm Leaving Kindle Unlimited, and Here's Why",
+      "source_url": "https://www.reneeduganwriting.com/post/i-m-leaving-kindle-unlimited-and-here-s-why"
+    },
+    {
       "slug": "pdd-kit-proof-driven-development",
       "date": "2026-12-20",
       "category": "Tools",
