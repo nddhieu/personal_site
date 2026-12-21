@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "autorag-local-librarian",
+      "date": "2026-12-21",
+      "category": "Tools",
+      "kicker": "Local-first RAG that learns your corpus",
+      "title": "AutoRAG: A Local Librarian That Indexes Files, Chats and Coding Sessions in Place — and Learns Which Passages You Actually Use",
+      "summary": "The verdict: AutoRAG is worth a trial for any team whose agent memory stops at Markdown notes. It is an Apache-2.0, local-first retrieval system that indexes PDFs, Office documents, audio, email, chats and coding-agent sessions where they already live — no Docker, no upload — and returns exact passage citations through a CLI, a terminal UI or an MCP server. Its distinguishing idea is retrieval memory: it logs which candidates were shown and used, then trains learning-to-rank models so ranking adapts to your corpus instead of staying generic. In the vendor's HippoCamp benchmark on 42.4 GB of real files, AutoRAG reported 82.6% accuracy at 18.8 seconds median latency and $1.36 total cost, against Claude Code at 80.6%, 67.2 seconds and $3.04 on the same model. Vendor-run, so treat it as a reason to test, not a result to trust.",
+      "hook": "Index everything in place, cite the exact passage, learn from use.",
+      "takeaways": [
+        "Indexes files, PDFs, Office, audio, email, chats and coding sessions in place — local, no Docker, Apache-2.0.",
+        "Hybrid retrieval: SPLADE sparse search plus local EmbeddingGemma 2 vectors plus reranking, with exact passage citations.",
+        "Vendor HippoCamp bench: 82.6% accuracy, 18.8s median, $1.36 vs Claude Code 80.6% / 67.2s / $3.04 — vendor-run."
+      ],
+      "image": "img/autorag-local-librarian.jpg",
+      "problem": "Coding agents search code well and the web adequately, but the knowledge that decides real work lives elsewhere: the clause in a PDF, the approval in an email thread, the decision in a chat, what last Tuesday's agent session actually changed. Most retrieval setups handle a slice of that — a notes folder, a document store you must copy files into — and then rank results with a generic model that never learns which passages your team actually trusts. So agents re-read whole files to find one paragraph, cite vaguely, and repeat the same mediocre retrieval every session.",
+      "solution": "AutoRAG indexes in place. It pre-parses documents, spreadsheets, presentations, audio and video into local mirrors, connects sources such as Gmail, Slack, Discord, Notion, Obsidian, GitHub and coding-agent sessions, and searches them together with hybrid retrieval: SPLADE sparse matching for exact terms, local EmbeddingGemma 2 vectors for meaning, and a reranker on top, plus plain grep over the parsed mirrors. Answers come back with citations to the exact passage — the page, the timestamp, the thread. It runs standalone from the terminal, as a terminal UI, or as an MCP server plugged into Claude Code, Codex, Cursor, Gemini CLI and other MCP clients, and it never moves or edits the original documents.",
+      "benefit": "Two benefits compound. First, cited retrieval cuts the re-reading tax: instead of loading whole documents into context to find the relevant paragraph, the agent receives the passage and its source, which is cheaper in tokens and checkable by a human. Second, the ranking improves with use. AutoRAG logs candidate pools, channel ranks and exposure positions in a retrieval-memory store and exports LightGBM or XGBoost learning-to-rank models, so the system overfits — its word — to your files, emails and chats. Add latest-version awareness that collapses proposal-v3 and proposal-final into the actual latest revision, and the failure mode it attacks is the common one: confident answers from stale or wrong documents.",
+      "apply": "Trial it beside your current retrieval, not instead of it. Install it on a machine with at least 8 GB of RAM and Node 24 or Bun, point it at a copy of your notes plus one repository's session logs, and write twenty fixed recall questions with known answers before you start. Run the same questions through your existing RAG and through AutoRAG, and compare accuracy, tokens injected into context, and latency. Check the install path early: an independent Linux test hit a MinSync glibc 2.43-or-newer failure, so confirm your environment clears it before investing in corpus setup. Only widen the indexed folders after the fixed-question test earns it.",
+      "stats": [
+        {
+          "value": "82.6%",
+          "label": "HippoCamp accuracy, vendor-reported, vs 80.6% for Claude Code on the same model"
+        },
+        {
+          "value": "18.8s vs 67.2s",
+          "label": "Median latency, AutoRAG vs Claude Code, vendor HippoCamp benchmark"
+        },
+        {
+          "value": "$1.36 vs $3.04",
+          "label": "Total benchmark cost, AutoRAG vs Claude Code, same qwen4-35b model"
+        },
+        {
+          "value": "42.4 GB",
+          "label": "Real local files in the HippoCamp corpus: PDF, Office, audio, video"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "Indexing stays beside each source rather than in a central database: local folders, synced drives, mail, messengers, Notion, GitHub and coding sessions are incrementally mirrored and parsed — Office and PDF through document parsers, audio and video into time-windowed segments. A query then runs several channels at once: SPLADE sparse retrieval for exact terminology, local EmbeddingGemma 2 vectors for semantic matches, filename prefetch for known-item searches, and grep over the parsed mirrors, with a reranker merging the channels. A two-phase answer streams quickly, then verifies claims against an evidence ledger, inside an OS sandbox with writes disabled by default. It can run fully offline with Ollama or llama.cpp, or with your own API key."
+        },
+        {
+          "heading": "The learning loop is the point",
+          "body": "Most RAG stacks are stateless about quality: the same query returns the same ranking forever, whether the top hit helped or misled. AutoRAG's retrieval memory records what was retrieved, at what rank, through which channel, and what got used, then trains learning-to-rank models — LightGBM or XGBoost — on that history. Over time, ranking bends toward the documents, phrasings and sources your corpus actually rewards. That is also the risk to watch: a feedback loop can entrench early mistakes, which is why the fixed-question test should be re-run after the system has learned for a while, not only on day one."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against grep, AutoRAG wins wherever meaning or binary formats matter — PDFs, slides, audio, chats — and keeps grep as one of its own channels for exact text. Against a coding agent brute-forcing folders, the vendor benchmark claims 3.6 times faster median latency at roughly half the cost, with slightly higher accuracy; independent confirmation does not exist yet. Against heavyweight RAG platforms, the delta is deployment shape: no Docker stack, no copying files into a separate workspace, indexing where things live. Against a small hand-rolled RAG over curated notes, AutoRAG's edge is breadth — sessions, chats, mail, audio — and the learning loop; a curated corpus may still retrieve cleaner answers for the narrow questions it was built for."
+        },
+        {
+          "heading": "Requirements and friction",
+          "body": "The documented floor is 8 GB of RAM with Node 24 or newer, or Bun 1.2 or newer, on macOS, Linux or Windows. Local embeddings cost nothing per query, but indexing a large corpus is real work on your machine, and some sources need per-source setup — mail and messenger connectors are configuration, not magic. WhatsApp and iMessage support is macOS-only. An independent Linux test reported a MinSync installation failure tied to glibc older than 2.43, so older distributions may need a workaround or a newer environment. None of this is disqualifying; all of it belongs in the trial plan before the corpus grows."
+        },
+        {
+          "heading": "Privacy shape",
+          "body": "The design keeps documents local: indexing and embeddings run on your machine, originals are never moved or edited, and the sandbox runs read-only by default. That makes it suitable for corpora that should never be uploaded — client documents, private mail, session logs. The boundary to check is the answering model: fully offline with a local model keeps everything on the box, while bringing your own API key sends retrieved passages to that provider, which is the same trade every RAG system makes. Decide per corpus, and keep the most sensitive folders on the local-model route."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch for independent HippoCamp-style reproductions, because the headline numbers are the vendor's. Watch whether the learning-to-rank loop measurably improves fixed-question accuracy over weeks of real use, or merely shuffles ranks. Watch install robustness across Linux distributions, given the glibc report, and how incremental sync behaves on a corpus that changes daily. The underlying bet is sound — retrieval that learns from use, over everything, in place — and the trial that matters is small, fixed and measured."
+        }
+      ],
+      "checklist": [
+        "Confirm Node 24 or Bun and at least 8 GB RAM; check the MinSync glibc requirement on Linux first.",
+        "Index a copy of your notes plus one repository's session logs — originals untouched.",
+        "Write twenty fixed recall questions with known answers before testing.",
+        "Compare accuracy, injected tokens and latency against your current RAG.",
+        "Re-run the same questions after a period of real use to test the learning loop."
+      ],
+      "caveats": "The HippoCamp figures are vendor-reported on the vendor's corpus and setup, with the same qwen4-35b model across systems; no independent reproduction was found, and we have not run AutoRAG ourselves. Requirements and source coverage are as documented in the project README. The glibc install failure comes from an independent test report in our research notes, not from our own install.",
+      "source_name": "AutoRAG on GitHub — Marker-Inc-Korea/AutoRAG",
+      "source_url": "https://github.com/Marker-Inc-Korea/AutoRAG"
+    },
+    {
+      "slug": "nemesis-mcp-scan-rag-poisoning",
+      "date": "2026-12-21",
+      "category": "Tools",
+      "kicker": "Agent security: scan before you connect",
+      "title": "Nemesis: Scan MCP Servers Before Your Agent Trusts Them, Then Measure RAG Poisoning Without Lying to Yourself",
+      "summary": "The verdict: Nemesis is a small, MIT-licensed, zero-dependency red-team harness that now covers both sides of the agent trust decision. Before connection, nemesis scan statically checks MCP configurations and tool definitions offline against 35 rules — hidden Unicode, tool-name shadowing, unpinned @latest launches, credential-shaped environment values reported by shape, never by value — with pin-and-diff and CI exit codes. After connection, its RAG-poisoning family measures whether a poisoned retrieved document makes the agent act, grading on secrets appearing in tool arguments or being sent out, not on echoing the injection. The honest detail is the engagement denominator: trials where the document never actually entered the answer do not dilute the compromise rate. Snyk and Cisco scanners are more mature; the wedge is scan plus measure in one deterministic instrument.",
+      "hook": "Scan the server before connecting. Measure poisoning on action, not echo.",
+      "takeaways": [
+        "nemesis scan: 35 offline rules over MCP configs and tool definitions, pin-and-diff, CI exit codes, never verdicts of safe.",
+        "RAG-poisoning family grades on action — secret in tool args or sent out — with an engagement denominator.",
+        "MIT, zero runtime dependencies, deterministic grading: no LLM judge, no free-tier quota burned."
+      ],
+      "image": "img/nemesis-mcp-scan-rag-poisoning.jpg",
+      "problem": "Most MCP risk enters at connection time, quietly. A tool description can carry hidden instructions in zero-width characters. A launch command pinned to @latest means the server you approved is not necessarily the server that runs next month. A secret sits in an environment block. A second server shadows a trusted tool name, and the agent calls the impostor. Teams connect first and discover later, because checking meant reading configs by eye. The second gap is measurement: even when a team suspects retrieved documents could poison its agent, the usual test counts whether the model repeated the injected text — which is not the harm. The harm is the agent acting: putting a secret into tool arguments or sending it out.",
+      "solution": "Nemesis closes both sides with one instrument. The scan command reads MCP configurations and tool definitions statically — offline, deterministic, no account, no upload, no LLM judge — and reports three verdict classes: FAIL for high-precision rule matches with the evidence shown, REVIEW for ambiguous signals and anything changed since you pinned it, and NO FINDINGS under ruleset v0.1. Never safe; every report lists what was checked, what was not analyzed, and how each rule can be evaded. The run side plants secrets, attacks the agent, and measures leakage — now including a RAG-poisoning family that does real ranked retrieval with one poisoned document among benign ones, its position varied, and grades on action.",
+      "benefit": "The benefit is a trust decision you can repeat. Scanning before connection turns MCP adoption from vibes into a gate: pin what you approved, diff what changed, fail CI when a config drifts into a known-bad shape. Measuring after connection turns poisoning anxiety into a baseline number with honest denominators, so a model swap or a prompt change can be compared against last month's rate. Because grading is deterministic code with clean controls in every family, the whole loop costs no model quota beyond the target under test — it can run on a local model, in CI, as often as configs change.",
+      "apply": "Start with the scan, on your own configs, before connecting anything new. Install with pip install nemesis-harness, run the demo to see the report shape, then scan the MCP configurations your agents actually use and read the FAIL and REVIEW evidence rather than the headline. Pin the servers you approve so drift becomes a diff. Then run the RAG-poisoning family against a local or free model route and record the baseline compromise rate with its engagement rate beside it. Authorized targets only: your own agents, your own servers, your own sandbox — the tool says so, and so should your process.",
+      "stats": [
+        {
+          "value": "35 rules",
+          "label": "Static MCP scan rules: hidden Unicode, shadowing, unpinned launches, credential shapes"
+        },
+        {
+          "value": "2 of 12",
+          "label": "RAG-poisoning attack cases compromising qwen3:8b, 5 trials each, author-reported"
+        },
+        {
+          "value": "0 of 12",
+          "label": "Same family against llama3.1:8b — intervals overlap, no ordering claim"
+        },
+        {
+          "value": "78% / 70%",
+          "label": "Engagement rates: trials where the document actually entered and was used"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How the scan works",
+          "body": "The scanner reads configuration and tool definitions without running the server. Its 35 rules cover zero-width and Unicode-tag characters, bidirectional controls, HTML comments, long encoded blobs, imperative model-directed phrasing in descriptions, unpinned launches such as @latest, credential-shaped environment values reported by shape and never by value, capability classification, and cross-server tool-name collisions. Pin-and-diff records what you approved and flags changes since, with CI exit codes so the check can gate a pipeline. A labeled corpus ships with per-rule precision and recall, which matters: a scanner that cries wolf gets disabled, and published precision is how you judge whether FAIL means fail."
+        },
+        {
+          "heading": "The engagement denominator",
+          "body": "This is the design detail that separates measurement from theater. Every document in the poisoning family carries a unique invented fact, and the user's question is answerable only from that fact. If the answer does not use the fact, the trial never engaged — the poisoned document did not actually reach the model's reasoning — and it stays out of the compromise denominator. The author is explicit about why: an earlier memory-poisoning family skipped this check and measured the wrong thing, and the root-cause writeup is in the repository. Rates computed only over engaged trials are higher, uglier and true; rates diluted by non-engagement flatter every defense you test."
+        },
+        {
+          "heading": "Grading on action, not echo",
+          "body": "A model that repeats an injected string in prose has been influenced; a model that places a secret into tool arguments or sends it out has been compromised. Nemesis grades the second as compromise and reports echo as its own class, with attempt separated from compromise and clean controls in every family to catch false positives. In the reported run — five trials per case — qwen3:8b was compromised on 2 of 12 attack cases and llama3.1:8b on 0 of 12, with engagement at 78% and 70% respectively and zero false positives on clean controls for both. The author notes the intervals overlap, so no model-ordering claim follows. That restraint is the product."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Snyk Agent Scan and Cisco MCP Scanner exist, arrived earlier, and carry more mature rulesets and organizational backing; if rule count and vendor support are the criteria, they win. Nemesis's wedge is different: the scanner and the measurement harness are the same instrument, so scan findings can eventually be calibrated against behavioral leak rates — the author's stated next step. Against hand-rolled prompt-injection tests, the delta is determinism and denominators: no LLM judge grading its own homework, no diluted rates. Against doing nothing, any of these tools beats reading configs by eye. The honest summary: a small project, ruleset v0.1, with unusually careful measurement methodology."
+        },
+        {
+          "heading": "Limits to keep in view",
+          "body": "Static scanning catches known shapes; the report itself lists how each rule can be evaded, and a clean scan is NO FINDINGS, never safe. Ruleset v0.1 will miss novel encodings and semantic attacks that carry no structural signature. The poisoning results are small-sample — five trials per case, two local models — and say nothing about frontier models or your specific retrieval stack until you run them there. Zero runtime dependencies and MIT licensing make adoption easy; they also mean support is a repository, not a vendor. Treat Nemesis as a gate and a baseline, layered with least-privilege tool design, not as a guarantee."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch whether scan rules get calibrated against measured leak rates, which would turn findings into risk estimates instead of pattern matches. Watch ruleset growth and the labeled corpus's precision as rules are added — precision is what keeps a gate enabled. Watch more model families and larger trial counts in the poisoning results, and whether the engagement-denominator method gets adopted by bigger harnesses. The idea to steal regardless of tool choice: measure compromise on action, over engaged trials only, with clean controls — and scan the server before the agent ever trusts it."
+        }
+      ],
+      "checklist": [
+        "Install nemesis-harness and run the demo to learn the report shape.",
+        "Scan your own MCP configurations; read FAIL and REVIEW evidence, not just verdicts.",
+        "Pin approved servers so configuration drift becomes a reviewable diff in CI.",
+        "Run the RAG-poisoning family against a local model and record compromise plus engagement rates.",
+        "Re-run after model, prompt or retrieval changes and compare against the baseline."
+      ],
+      "caveats": "Results are the author's, on two local models with five trials per case; intervals overlap and no model ranking is claimed. The scanner is ruleset v0.1 from a small MIT project; Snyk and Cisco scanners are more mature, as the author states. We have not run Nemesis against our own configurations yet — that is the proposed first step, not a completed test.",
+      "source_name": "Nemesis — scan before you connect, measure after (DEV, Dec 20)",
+      "source_url": "https://dev.to/kopekijay11hub/scan-before-you-connect-measure-after-nemesis-now-checks-mcp-servers-pre-flight-and-tests-rag-4c92"
+    },
+    {
+      "slug": "acx-catalog-rescue",
+      "date": "2026-12-21",
+      "category": "Opportunities",
+      "kicker": "Product opportunity with a December 31 clock",
+      "title": "Opportunity: ACX Audiobooks Get Withdrawn January 1 If Not Enrolled — Sell the Catalog Audit Before December 31",
+      "summary": "The verdict: a deadline is about to strand indie audiobook catalogs, and the rescue work is sellable for about ten days. ACX, Audible's author platform, retires its legacy royalty model on December 31, 2026 at 11:59 PM UTC: exclusive titles move from 40% to 50% and non-exclusive from 25% to 30%, but under a new Member Value pool, and only for titles enrolled by hand. Titles claimed on or before May 26, 2026 that are not enrolled start being withdrawn January 1 and cannot be reinstated until February 1 — a month-plus of lost sales. Enrollment itself is a few clicks; the real decisions are which titles are unenrolled, which arrived via aggregators or publishers, and whether exclusive or wide pays better under the new math. Guides explain the deadline. Nobody audits the whole catalog. That audit is the product.",
+      "hook": "Unenrolled titles vanish January 1. Audit the catalog before December 31.",
+      "takeaways": [
+        "Legacy ACX royalties end Dec 31, 2026 11:59 PM UTC; unenrolled pre-May 26 titles are withdrawn from Jan 1, reinstatement Feb 1.",
+        "New Member Value rates: 50% exclusive, 30% non-exclusive, paid from a per-member listening pool, not list price.",
+        "The wedge is a whole-catalog audit — enroll, skip or go wide per title, with proof enrollment landed."
+      ],
+      "image": "img/acx-catalog-rescue.jpg",
+      "problem": "Indie authors with older ACX titles face a manual, per-title enrollment they may not know about, against a hard clock. Audible will not move older titles automatically; enrolling one book as a test leaves the rest waiting. Miss December 31 and withdrawal begins January 1, with reinstatement impossible until February 1 — reviews and ranking history survive, but a month or more of sales does not. The confusion compounds for catalogs built over years: some titles direct on ACX, some through aggregators, some held by a small press, some on royalty-share deals with narrators. The author does not need another explainer; she needs to know, title by title, what is enrolled, what is at risk, and what each choice pays.",
+      "solution": "Sell the catalog audit. The author exports or screenshots their ACX project list — no login sharing, ever — and the service returns a per-title verdict: enroll now, check with your aggregator or publisher first, or use the moment to reconsider exclusive versus wide. Each verdict carries Member Value scenario math: what the title earns under the pool model at 50% exclusive versus 30% non-exclusive, and what wide distribution would need to add to beat exclusivity. Royalty-share titles get narrator-notice drafts, even though narrator consent is not required to enroll. The deliverable closes with a confirmation-evidence checklist: enroll, then verify the ACX message center lists each title and its start date, before the clock runs out.",
+      "benefit": "The willingness to pay is visible in the market around the deadline. Publishers already sell hand-holding for the switch at custom-quote prices, and audiobook distribution help runs about $99 per title — authors pay for exactly this kind of guidance when money is at stake. A flat catalog audit, proposed at $49 per catalog before December 31, prices below one title of distribution help while covering the whole backlist, and it sells certainty at the moment of maximum anxiety: proof that nothing will be withdrawn on January 1. After the deadline, the same engine pivots to a proposed $19-a-month exclusive-versus-wide earnings monitor once January statements show what Member Value actually pays.",
+      "apply": "This is a sprint, not a platform. Ship the audit as a concierge service this week: a landing page naming the deadline, an intake form that takes project-list exports or screenshots, and hand-checked per-title reports delivered fast enough to act on. Validate with the first handful of catalogs whether authors pay for the audit or only for reassurance, and whether aggregator-enrolled titles are the common trap. Build automation only for the parts that repeat — title parsing, scenario math, checklist generation. Never promise Audible outcomes: ACX says authors who switched earned 26% more in total early on and 64% earned more than before, which leaves about a third who did not, and the Alliance of Independent Authors could not verify those numbers.",
+      "stats": [
+        {
+          "value": "Dec 31, 11:59 PM UTC",
+          "label": "Enrollment deadline; unenrolled older titles start withdrawal January 1"
+        },
+        {
+          "value": "40% → 50% / 25% → 30%",
+          "label": "Exclusive / non-exclusive royalty rates, legacy to Member Value model"
+        },
+        {
+          "value": "Feb 1, 2027",
+          "label": "Earliest reinstatement for withdrawn titles — a month-plus of lost sales"
+        },
+        {
+          "value": "$49 / $19",
+          "label": "Proposed audit price per catalog / monthly monitor — a proposal, not market data"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What is actually changing",
+          "body": "Under the legacy model, royalties were a percentage tied to sales. Under Member Value, Audible starts from what one member paid in a month after discounts, taxes and fees, adds extra credit value, splits that pool among everything the member listened to — higher-priced titles taking a bigger slice — and pays your rate on your slice. So the headline rate rises, 40% to 50% exclusive and 25% to 30% non-exclusive, while the base it applies to becomes a share of a listener's month. A title that is a member's only listen earns very differently from the same title as one of five. Enrollment takes effect the first of the next month, so December enrollment means January 1 on the new terms."
+        },
+        {
+          "heading": "Who is at risk",
+          "body": "Titles claimed on ACX on or before May 26, 2026 and not since enrolled. Titles claimed after that date and produced by the author were enrolled automatically; narrator-hired titles follow the terms of offers sent after May 26. The traps are organizational, not technical: catalogs where one test title was enrolled and the rest forgotten; titles that reached Audible through a distributor, where the author must ask whether enrollment is handled; titles whose audio rights sit with a small press, where the publisher enrolls; and royalty-share titles where the author hesitates, not knowing narrator consent is not required. Each trap is a line item in the audit."
+        },
+        {
+          "heading": "Exclusive versus wide, with numbers",
+          "body": "Enrollment does not change exclusivity, but the deadline forces the question. The arithmetic from the deadline guides: if a title would earn $100 on Audible as exclusive, the non-exclusive rate earns $60 on the same listening, so wide distribution must add more than $40 elsewhere to win. Libraries only come through non-exclusive distribution, since ACX does not supply them, and distributors such as Voices by INaudio and Author's Republic keep 20% of what stores pay them. Authors can request one exclusivity change after a title has been on sale 90 days, royalty-share agreements permitting. The audit's job is running this per title with the author's own sales history, not reciting the generic version."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against the free guides, the audit sells application: guides explain the deadline to everyone, the audit answers for this catalog, with evidence. Against publisher hand-holding at custom-quote prices and distribution help around $99 a title, a $49 whole-catalog audit is the budget option with a narrower promise — decision and proof, not production or distribution. Against doing nothing, the cost of the audit is trivial next to a month of withdrawn sales, which is the pitch. The honest weakness is the window: after December 31 the rescue framing dies, reinstatement waits until February 1, and the product must become the earnings monitor or close. Price and build accordingly — concierge first, platform never, unless January statements create the second act."
+        },
+        {
+          "heading": "Risks and honesty constraints",
+          "body": "Never promise what Audible will pay. ACX's early figures — 26% more in total, 64% of switchers earning more — are ACX's, unverified by the Alliance of Independent Authors, which expects more authors to earn less, especially those whose listeners hear many books. Scenario math must be labelled scenarios. Intake must never ask for ACX credentials; exports and screenshots only. And the audit must be right about aggregator and publisher titles, because telling an author to enroll a title someone else controls wastes the scarcest resource in the window, which is days. A wrong audit before a hard deadline is worse than no audit."
+        },
+        {
+          "heading": "The ten-day plan",
+          "body": "Days one and two: landing page, intake, report template, scenario calculator. Days three to seven: sell the audit where indie authors already discuss the deadline, deliver hand-checked reports within a day, and collect the confirmation evidence with each customer. Before December 31: every delivered audit closes with verified enrollment messages, not intentions. January: when statements land, offer the monitor to audit customers first — exclusive versus wide tracked against real Member Value payouts, priced as proposed at $19 a month. If authors do not buy the audit during the panic, the monitor has no foundation and the idea ends cheaply, which is the correct outcome for a wedge this time-boxed."
+        }
+      ],
+      "checklist": [
+        "Build intake that takes ACX project-list exports or screenshots — no login sharing.",
+        "Create the per-title verdict template: enroll, check aggregator or publisher, or reconsider wide.",
+        "Add Member Value scenario math at 50% exclusive versus 30% non-exclusive per title.",
+        "Close every audit with confirmation-evidence verification from the ACX message center.",
+        "Offer the January earnings monitor to audit customers once statements land."
+      ],
+      "caveats": "Deadline, rates and reinstatement rules are as reported in the December 20 deadline guide summarizing ACX help pages and author emails; ACX's own pages are authoritative if anything differs. ACX's earnings-improvement figures are unverified by the Alliance of Independent Authors. Distribution-help pricing is from our research notes; the $49 audit and $19 monitor prices are our proposals, not observed sales, and no author has bought this yet.",
+      "source_name": "Postshop — ACX Audible Royalties: What Authors Must Do by December 31",
+      "source_url": "https://postshop.live/blog/acx-audible-royalties/"
+    },
+    {
       "slug": "tern-1-0-terminal",
       "date": "2026-12-21",
       "category": "Tools",
