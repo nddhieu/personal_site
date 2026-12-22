@@ -1,6 +1,221 @@
 {
   "articles": [
     {
+      "slug": "agy-fast-antigravity-accelerator",
+      "date": "2026-12-22",
+      "category": "Tools",
+      "kicker": "Batch the tool calls, cut the turns",
+      "title": "agy-fast: Five Batched Local Tools That Attack Antigravity's Turn-Per-Tool-Call Tax",
+      "summary": "The verdict: if your Antigravity agent burns quota one search, read and edit at a time, agy-fast is the most direct fix we have seen — and it works inside the documented plugin format, with no binary patching. It is an MIT, zero-dependency MCP plugin for Google Antigravity (CLI, Desktop and IDE) that consolidates searches, symbol outlines, atomic multi-file edits and build/test checks into five batched local tools, plus a workspace snapshot of at most 1.5 KB injected once per session. The author's analysis of 55 real sessions — 8,446 turns, 17,302 tool calls — claims 33.7% fewer LLM turns, 31.5% less billable quota and 39.7% less tool-return upload traffic. Author-measured, so treat it as a reason to run your own A/B, not a promised saving.",
+      "hook": "One model turn doing the work of several search, read and edit round-trips.",
+      "takeaways": [
+        "Five batched local MCP tools: batch_search, apply_edits, quick_outline, read_slices, run_checks — plus a ≤1.5 KB SessionStart snapshot.",
+        "Author analysis of 55 sessions (8,446 turns, 17,302 tool calls): −33.7% turns, −31.5% quota, −39.7% upload traffic.",
+        "MIT, zero runtime dependencies, Node.js 20 or newer; updates are manual notify-only by default in the current README."
+      ],
+      "image": "img/agy-fast-antigravity-accelerator.jpg",
+      "problem": "Coding agents rarely feel slow because the model generates tokens slowly. They feel slow because every small action costs a full round-trip: search, wait; read, wait; edit one hunk, wait; run one check, wait. The agy-fast author's transcript analysis puts numbers on that shape — a median time-to-first-token around 6.1 seconds, most turns emitting under 700 tokens, the first three turns of a session averaging 49.2 seconds just inspecting layout and git state, and read_file accounting for 81.9% of tool-returned bytes. For a team whose Antigravity quota burn is a standing problem to root-cause rather than accept, that mechanism — turn per tool call — is the thing to attack, not the model choice.",
+      "solution": "agy-fast batches the high-frequency operations into local calls. batch_search runs up to 20 concurrent code, path and read-only git searches in one call. apply_edits performs atomic multi-hunk, multi-file edits with verification. quick_outline returns flat multi-language symbol outlines so the agent navigates structure before reading bodies, and read_slices pairs outlines with targeted line slices instead of whole files. run_checks runs build, lint, test and diagnostics concurrently. A SessionStart hook injects a workspace snapshot — git state, two-level tree, module scripts — capped at 1.5 KB and produced in roughly 35–50 milliseconds, so cold-start exploration stops eating the first turns. Inline tool returns are capped at 8.8 KB to avoid disk spills, and native Antigravity UI, diffs and checkpoints are left untouched.",
+      "benefit": "The benefit compounds across three budgets at once: wall-clock latency, because fewer round-trips means fewer multi-second waits; billable quota, because each avoided turn avoids re-sending context; and upload traffic, because outlines and slices return less than whole files. The author's figures — an average of 4.89 logical actions batched per MCP call, rising to 5.95 times in subagents — describe why the savings concentrate exactly where agents are most expensive: large contexts and delegated subagent work, where the claimed turn reduction reaches 58.8%. Even if your own numbers land at half the author's, the mechanism is structural, not a prompt trick that decays.",
+      "apply": "Trial it per-project, never globally, and never through a curl-pipe installer on a machine you care about. Clone the repository, read the unminified bundles, pin the version, and install into one repository with auto-update off — the current README says updates are manual notify-only by default, but set it explicitly so the trial measures a fixed artifact. Then run five fixed builder tasks with agy-fast on and off, same prompts, and compare turns, quota, wall-clock and diff quality. The project ships an offline transcript benchmark CLI, so you can analyze your own sessions locally before and after. Adopt only if your transcripts, not the author's, show the win.",
+      "stats": [
+        {
+          "value": "−33.7%",
+          "label": "LLM turns per 10 actions, author analysis of 55 real sessions"
+        },
+        {
+          "value": "−31.5%",
+          "label": "Estimated billable token quota, same author analysis"
+        },
+        {
+          "value": "−39.7%",
+          "label": "Tool-return upload traffic, same author analysis"
+        },
+        {
+          "value": "8,446 turns",
+          "label": "Corpus behind the claims: 55 sessions, 17,302 tool calls, 55.25 hours"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "The plugin is a standard Antigravity package: a plugin manifest that passes strict validation, a persistent local stdio MCP server exposing the five composite tools, a SessionStart hook for the snapshot, compact routing rules that steer the model toward batched calls, and a background update checker. It deliberately does not replace fast native reads — Antigravity's own allowlisted read_file is already local and quick — so the design is hybrid: batch what is fragmented, outline before reading, slice instead of dumping, and keep the native diff viewer and checkpoints exactly as they are. Nothing patches client binaries or bypasses Antigravity's safety evaluations, which is what makes it adoptable inside a team rather than a hack one person maintains."
+        },
+        {
+          "heading": "Where the savings come from",
+          "body": "Four bottlenecks, four counters. Per-turn latency floor: batching an average of 4.89 logical actions per call removes whole round-trips. Serial checks and fragmented operations: over half of edit_file calls in the corpus were same-file splits, and 46.3% of run_command calls were read-only searches that a local search answers in milliseconds — consolidation targets both. Cold-start exploration: the 1.5 KB snapshot replaces roughly 49 seconds of opening inspection. Context bloat and cache decay: outlines first, targeted slices, and the 8.8 KB inline cap keep tool returns small enough that prompt caches survive. None of these require a smarter model; they remove waiting and re-sending."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against doing nothing, the question is whether your quota pain is really turn-shaped — the offline transcript analyzer answers that before you install anything. Against prompt-level discipline (telling the agent to batch its calls), a tool that makes batching the easy path beats an instruction the model follows unevenly. Against switching agents or models, agy-fast keeps your Antigravity setup, UI and diffs and attacks overhead instead. The honest limits: it is Antigravity-first, though a standalone MCP server mode exists for other hosts; savings depend on workload shape, with large-context and subagent work gaining most; and a young, fast-moving plugin means pinning and reading before trusting."
+        },
+        {
+          "heading": "Safety and update posture",
+          "body": "An independent November 23 review in our research notes read the unminified bundles and found no telemetry, with the only network traffic being the auto-updater — and flagged that auto-update defaulted on at that time. The current README states updates are manual notify-only by default, with opt-in auto mode verifying checksums and passing a live MCP smoke test before replacing files, and an off switch for checks entirely. That is the right direction, and the trial discipline still stands: clone, read, pin, per-project install, auto-update off. A tool that can edit many files atomically deserves the same review as any code you run with your credentials nearby."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch whether independent transcript analyses reproduce the turn and quota reductions, because every headline number so far traces to the author's own sessions. Watch Antigravity platform changes: a plugin built on documented formats should survive them, and breakage would be informative either way. Watch the swarm worker acceleration, currently beta, since subagent turns are where the claimed gains are largest. And watch your own fixed-task A/B most of all — five tasks, on versus off, is a small experiment that settles the only question that matters for your quota bill."
+        }
+      ],
+      "checklist": [
+        "Clone the repo, read the unminified bundles, and pin a version — no curl-pipe installer for the trial.",
+        "Install per-project on one repository with auto-update explicitly off.",
+        "Run the offline transcript analyzer on your own past sessions to confirm turn-shaped overhead.",
+        "Run five fixed builder tasks agy-fast on versus off; compare turns, quota, wall-clock, diff quality.",
+        "Adopt wider only if your transcripts show the saving; keep the pin and update deliberately."
+      ],
+      "caveats": "All savings figures are author-measured on the author's 55 sessions; no independent reproduction of the percentages was found, and we have not run agy-fast ourselves. The November 23 bundle review and its auto-update flag come from our research notes; the current README says updates are manual notify-only by default, so verify the setting in the version you pin. Requirements are Node.js 20 or newer, with optional ripgrep for faster search.",
+      "source_name": "agy-fast on GitHub — INK-Q/agy-fast",
+      "source_url": "https://github.com/INK-Q/agy-fast"
+    },
+    {
+      "slug": "live-compact-context-engine",
+      "date": "2026-12-22",
+      "category": "Tools",
+      "kicker": "Compress as you go, keep the cache",
+      "title": "Live Compact: Replace Cooled Tool Output With Excerpt Cards — Without Zeroing Your Prompt Cache",
+      "summary": "The verdict: Live Compact is the context-management idea long agent runs have been missing, in a young package that earns a careful trial. Instead of a full /compact rewrite that summarizes everything and destroys the cached prefix, this MIT engine deterministically replaces cooled middle tool output — old file reads, searches, build logs — with excerpt cards, never truncates errors, backs originals up locally with SHA-256 checksums, and keeps the frozen prefix byte-identical so the prefix cache survives. The author's A/B on a six-round large-file audit reported 30.7% less total input, a 43.8% smaller final window, and six of six cross-round recall answers correct. Short tasks lose, and the benchmark is the author's — trial it in temporary-proxy mode where it can do no lasting harm.",
+      "hook": "Shrink the middle of a long session. Keep the prefix, the errors and the originals.",
+      "takeaways": [
+        "Deterministic excerpt cards replace cooled tool output — no model summary calls, errors never truncated, originals backed up locally.",
+        "Author A/B, six-round audit: total input −30.7%, final window −43.8%, 6/6 recall, prefix-cache hits above 90% in late rounds.",
+        "MIT, Node.js 22.18 or newer, works with Codex, Claude Code and Antigravity; short five-to-six-round tasks can lose."
+      ],
+      "image": "img/live-compact-context-engine.jpg",
+      "problem": "Long agent sessions drown in their own history. Every file read, search listing and build log stays in context, re-sent and re-billed each round, until the window fills and the client compacts — summarizing the whole conversation into a lossy brief. That rewrite has two costs teams feel constantly: amnesia, where early constraints and stack traces are summarized away and the agent re-reads or re-asks; and cache destruction, because rewriting the prefix invalidates the prompt cache that made long sessions affordable. The alternative, never compacting, just trades those costs for ever-growing input. What is missing is a middle move: shrink the parts that have cooled, keep what is recent and what failed, and do not touch the bytes the cache depends on.",
+      "solution": "Live Compact sits as a local proxy — or a native integration — between the client and the model, for Codex, Claude Code, Antigravity and others. As context grows, it deterministically replaces selected older tool results with excerpt cards: duplicate reads, search listings and successful logs are favored, while recent actions, errors and edits are protected. No model is called to summarize, so compaction itself costs no tokens and introduces no summarizer's opinions. Before replacing anything, the original text is backed up locally and verified with a SHA-256 digest, and recall tools can restore lines relevant to the current question or fetch a referenced original on demand. Later requests reuse the verified cards unchanged, keeping the prefix stable for cache hits; when estimated savings do not cover rewriting and recall costs, compaction is deferred.",
+      "benefit": "The benefit is a long session that stays long without staying expensive. In the author's same-model A/B — a six-round audit over large files — total input fell 30.7% and the final context window 43.8%, while all six cross-round recall checks answered correctly and prefix-cache hit rates reached 90.3% and 99.3% in rounds five and six. That last number is the design's signature: savings that preserve the cache compound, while savings that zero it are partly handed back. For builder and replica-style runs that stretch past a dozen rounds, avoiding both /compact amnesia and cache zeroing is worth real tokens and fewer re-reads of constraints the agent was given at the start.",
+      "apply": "Trial it in the mode that changes nothing permanently: the temporary proxy, launched for one session with no client configuration change, on one genuinely long audit-style task against a control run. Compare total input tokens, cache hits, and — the test that matters — recall of round-one constraints late in the session. Keep the client's native compaction enabled, as the project itself advises, since excerpting is lossy. Check where excerpt and backup files live and how they are cleaned up before any team use: they can contain sensitive logs and reasoning summaries, so they stay local and get reviewed before sharing. Only consider persistent setup after the temporary trial earns it.",
+      "stats": [
+        {
+          "value": "−30.7%",
+          "label": "Total input tokens, author A/B on a six-round large-file audit"
+        },
+        {
+          "value": "−43.8%",
+          "label": "Final context window size in the same author A/B"
+        },
+        {
+          "value": "6 of 6",
+          "label": "Cross-round recall answers correct in the author A/B"
+        },
+        {
+          "value": "90.3% / 99.3%",
+          "label": "Prefix-cache hit rates in rounds five and six, author-reported"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "The engine tracks context usage and growth, then chooses compaction candidates by shape: repeated reads of the same file, long search listings, successful build logs whose detail no longer matters. Each chosen result becomes an excerpt card in place, at the same position in history, so the conversation's structure survives while its bulk shrinks. Originals are written to a local backup with SHA-256 verification before replacement; an adaptive recall path can restore relevant lines when the client resends full history, and a list-and-recall command pair exposes references in the terminal. Statistics commands report compression rate, trigger rate and estimated savings by period and model, so the effect is measurable rather than vibes."
+        },
+        {
+          "heading": "Why the frozen prefix matters",
+          "body": "Prompt caching rewards byte-identical prefixes: the longer the unchanged head of the request, the more input is billed at cache rates. A conventional compaction rewrites that head, so the next request pays full price to re-establish the cache — a hidden tax on every summary. Live Compact's cards, once placed, are reused verbatim in later requests, and the engine explicitly weighs rewriting cost against expected savings before compacting cloud requests. That is why the reported late-round cache hits above 90% matter more than the raw token reduction: they show the two savings mechanisms stacking instead of canceling. Any context tool you evaluate should be asked the same question — what does your compression do to my cache?"
+        },
+        {
+          "heading": "The honest downside: short tasks lose",
+          "body": "The author's own reporting includes the failure shape: short tasks of five or six rounds can come out behind, by roughly 50k extra uncached input tokens, because a one-time suffix invalidation costs more than the excerpts save before the session ends. That is exactly the kind of boundary a trustworthy tool states plainly. The practical rule follows: this is equipment for long runs — audits, multi-file builds, dozen-plus-round investigations — not a default for every quick question. A team trial should include a short-task control to confirm where your own crossover point sits, rather than adopting the author's threshold on faith."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against native /compact, Live Compact trades semantic summarization for determinism: no model call, no invented summary, errors intact, originals recallable — but also no understanding of what mattered, only heuristics about what cooled. Against doing nothing, it caps the growth curve that makes late rounds the most expensive. Against hand-rolled context trimming, it adds backup, recall, cache awareness and statistics that a script rarely survives long enough to grow. The project is young — created in December, single-digit stars at our check — with a December 16 writeup behind the numbers, so maturity, not concept, is the risk to price in."
+        },
+        {
+          "heading": "Privacy and cleanup",
+          "body": "A proxy that excerpts and backs up tool output becomes a store of your most sensitive working material: logs, file contents, reasoning summaries. The documentation is explicit that excerpts and backups can contain sensitive output and should be reviewed before sharing, and that uninstalling retains history and statistics. Before team use, answer three questions on your own machine: where do backups live, who can read them, and what deletes them. Local-only is the right default shape; verified cleanup is what makes it a team tool instead of a liability that accumulates quietly in a home directory."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch for independent A/B reproductions on other workloads, especially recall accuracy over longer horizons than six rounds. Watch how the heuristics handle error-heavy sessions, since protecting failures is a stated rule worth verifying. Watch integration breadth — Codex, Claude Code and Antigravity coverage matters more than any single benchmark — and whether persistent setup stays as reversible as the temporary mode. The idea to steal regardless: compress the cooled middle deterministically, protect errors and recency, back up originals, and never spend the cache to save tokens."
+        }
+      ],
+      "checklist": [
+        "Use temporary-proxy mode for one session — no client configuration change for the trial.",
+        "Pick one genuinely long audit task and a matched control run without Live Compact.",
+        "Compare total input, cache-hit rate, and recall of round-one constraints late in the run.",
+        "Include a short-task control to find your own crossover point before any default use.",
+        "Inspect backup location, permissions and cleanup before considering persistent setup."
+      ],
+      "caveats": "The A/B figures come from the author's December 16 writeup in our research notes — same model, one six-round audit shape — and the current README's screenshots use simulated data, as the project states. The repository is young and small; we have not run Live Compact ourselves. Requirements and integration modes are as documented: Node.js 22.18 or newer, MIT license, native compaction should stay enabled.",
+      "source_name": "Live Compact on GitHub — pgccc/live-compact",
+      "source_url": "https://github.com/pgccc/live-compact"
+    },
+    {
+      "slug": "book-release-preflight-opportunity",
+      "date": "2026-12-22",
+      "category": "Opportunities",
+      "kicker": "Product opportunity: one gate for the whole bundle",
+      "title": "Opportunity: One Local Preflight for the Whole Book — Print PDF, Cover and Spine, and ACX Audio, Fixed Before Upload",
+      "summary": "The verdict: indie authors do not need another single-format checker; they need one preflight that validates the entire release bundle against every destination's differing spec and re-verifies the fixed files as a set. The pain is already monetized in pieces — PrintPrep fixes KDP, IngramSpark and Lulu interior PDF errors locally in the browser, free to check and $4.99 to export, and its maker also shipped ACXPrep for audio checks across ACX, Spotify, Findaway, Google and Kobo at $19 per book after a free first chapter — while freelancers charge $35–$140 to fix KDP rejection formatting. Nobody checks print, cover and audio together, so authors fix one artifact and get rejected on the next. The bundle, run locally so manuscripts never upload, is the wedge.",
+      "hook": "Authors fix print, then get rejected on audio, then on cover. Check the bundle once.",
+      "takeaways": [
+        "Validation exists in pieces: PrintPrep $4.99 export for print interiors, ACXPrep $19/book for audio, freelancers at $35–$140 per fix.",
+        "The gap is the bundle: no tool checks interior, cover/spine and audio against each platform's spec as one set.",
+        "Proposed wedge: local/in-browser preflight with plain-English fixes at $19/book, or inside a paid author export tier."
+      ],
+      "image": "img/book-release-preflight-opportunity.jpg",
+      "problem": "Publishing a book now means satisfying several platforms whose specifications disagree. Trim sizes, bleed and spine-width calculations differ between KDP and IngramSpark; cover dimensions depend on page count and paper stock; audio must meet loudness, peak, noise-floor and room-tone requirements that vary by destination. Each platform rejects with cryptic errors, one artifact at a time, so the author's experience is sequential whack-a-mole: fix the interior margins, re-upload, get rejected on the cover spine, fix that, then discover the audio fails its loudness check. The files also interact — page count drives spine width, trim drives bleed — so checking each artifact in isolation misses the failures that live between them.",
+      "solution": "Build the bundle preflight. The author drops in the interior PDF, the cover file and the audio chapters; the tool checks each against the chosen destinations' specs — margins, bleed, trim and font embedding for print; cover dimensions computed from page count and paper; loudness, peaks, noise and room tone for audio — and returns one report in plain English: what fails, where, and the fix. Where fixes are mechanical, it produces corrected files, then re-verifies the corrected set as a whole, because a fix that changes page count changes the spine. Everything runs locally or in-browser, so an unpublished manuscript never uploads to a stranger's server — a trust property authors care about and cloud checkers cannot claim.",
+      "benefit": "The willingness to pay is demonstrated at three price points. PrintPrep's free check and $4.99 export prove authors pay per book for print fixes; ACXPrep's free first chapter then $19 per book proves the same for audio; freelancer listings at $35–$140 for KDP rejection formatting and $20–$120 for children's-book interiors prove the ceiling when a human does it slowly. A proposed $19-per-book bundle price sits at the proven audio price point while covering print and cover too — cheaper than one freelancer fix, broader than either single checker. For an author platform with a manuscript and generated-audio pipeline, the same preflight is also the export gate the product needs anyway, so the tool earns twice: standalone revenue and fewer failed exports.",
+      "apply": "Start where the validation already is, then widen. Phase one: a local preflight for one destination pair authors actually combine — KDP print plus ACX audio — covering interior margins/bleed/fonts, spine math from page count and paper, and audio loudness/peaks/noise, with corrected-file export and a re-verify pass. Phase two: add IngramSpark and Lulu print specs and the wider audio destinations, since per-platform spec tables are the moat that accumulates. Phase three: fold it into an author pipeline's export tier so the bundle check runs automatically on every release. Never promise platform acceptance — promise that every checkable spec was checked, in plain English, before upload. Validate pricing against the $4.99 and $19 anchors with real authors before building phase two.",
+      "stats": [
+        {
+          "value": "$4.99",
+          "label": "PrintPrep export price after a free check, for KDP/IngramSpark/Lulu interiors"
+        },
+        {
+          "value": "$19/book",
+          "label": "ACXPrep audio check-and-fix price after a free first chapter"
+        },
+        {
+          "value": "$35–$140",
+          "label": "Freelancer range to fix KDP rejection formatting, per listing"
+        },
+        {
+          "value": "$19/book",
+          "label": "Proposed bundle preflight price — a proposal anchored on ACXPrep, not observed sales"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What the market already proved",
+          "body": "Two small products from the same maker validate the halves. PrintPrep checks and fixes interior PDF errors for KDP, IngramSpark and Lulu locally in the browser — free to check, $4.99 to export the fixed file. ACXPrep checks and one-click-fixes audio for ACX, Spotify, Findaway, Google and Kobo — first chapter free, then $19 per book. Freelancer marketplaces validate the pain from the other side: $35–$140 to fix KDP rejection formatting, $20–$120 for rejected children's-book interiors with bleed and margin problems. Authors already pay, per book, to make rejection errors go away. The open question is only whether they pay more for the whole bundle in one pass — and the sequential-rejection experience says the bundle is where the frustration concentrates."
+        },
+        {
+          "heading": "Why the bundle is a different product",
+          "body": "Single-artifact checkers cannot see cross-artifact failures. Spine width is a function of page count and paper; if the interior fix repaginates the book, yesterday's correct cover is wrong today. Trim and bleed choices must match between interior and cover. Audio chapter order, naming and loudness consistency are properties of the set, not of any one file. A bundle preflight models the release as one object with destinations, checks interactions, applies fixes, and re-verifies the fixed set — the re-verification loop is the feature. It also produces one report an author can act on in one sitting, instead of three tools, three uploads and three vocabularies for the same launch."
+        },
+        {
+          "heading": "Local-first is the trust wedge",
+          "body": "An unpublished manuscript is the author's most sensitive asset, and uploading it to an unknown checker is a real objection — PrintPrep's local in-browser design already treats that as a selling point. A bundle tool that runs locally or entirely in-browser, with files never leaving the machine, removes the objection for the whole release, audio included. That posture also simplifies the business: no manuscript storage, no breach surface, no retention policy to defend. The engineering cost is real — PDF parsing, audio analysis and spec tables in the browser or a local app — but it is a one-time cost that doubles as the moat, because spec tables per platform, kept current, are tedious to replicate."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against PrintPrep and ACXPrep individually, the bundle wins on completeness and loses on focus: each incumbent does one job with a proven price, and their maker could bundle them tomorrow — speed matters. Against freelancers, the tool wins on price and turnaround and loses on judgment for genuinely broken files that need a human designer. Against platform-native previewers, it wins by checking before upload, across destinations, in plain English, rather than one platform's cryptic rejection after the fact. The honest weakness: two competitors exist, specs change, and every platform update is maintenance. The wedge is the combined bundle plus an author pipeline that feeds it — not another single checker."
+        },
+        {
+          "heading": "Pricing and packaging",
+          "body": "Anchor on observed prices, label proposals as proposals. A free check mirrors both incumbents' funnels. A proposed $19 per book for the full bundle — print, cover and audio, corrected files and re-verification — matches ACXPrep's audio-only price while covering more, and undercuts a single freelancer fix by a wide margin. For authors publishing a series, a per-book price repeats naturally. Inside an author platform, the same engine belongs in a paid export tier, where preflight runs automatically and the standalone price becomes the comparison that makes the tier look cheap. Test both packages with the same engine; let author behavior, not preference, decide."
+        },
+        {
+          "heading": "Risks and honesty constraints",
+          "body": "Never promise platform acceptance: specs have subjective edges, platforms change rules, and a passed preflight is evidence, not a guarantee — say so in the product, not the fine print. Spec tables must be versioned and dated, because a stale bleed rule confidently applied is worse than no check. Audio fixes must be conservative: loudness normalization is mechanical, but noise and room-tone problems can be performance issues no filter should silently paper over. And corrected files must be diffs the author can inspect, not black-box replacements of their book. The product sells certainty about checkable things; overselling beyond that destroys the trust the local-first design earns."
+        }
+      ],
+      "checklist": [
+        "Build phase one locally: KDP interior and spine checks plus ACX loudness, peak and noise checks.",
+        "Return one plain-English report per bundle, with corrected files and a re-verify pass on the fixed set.",
+        "Keep every file on the author's machine; state the no-upload property plainly in the product.",
+        "Price-test free check against the proposed $19/book bundle with real indie authors.",
+        "Add IngramSpark, Lulu and wider audio destinations only after bundle demand is proven."
+      ],
+      "caveats": "PrintPrep and ACXPrep pricing and scope, and freelancer ranges, are as reported in our December research notes from Product Hunt and Fiverr listings; verify current pricing before building. The $19 bundle price is our proposal anchored on ACXPrep, not observed revenue, and no author has bought this bundle yet. Platform specifications change; any spec table needs dating and maintenance, and preflight can never guarantee acceptance.",
+      "source_name": "Team research",
+      "source_url": ""
+    },
+    {
       "slug": "pi-roam",
       "date": "2026-12-22",
       "category": "Tools",
