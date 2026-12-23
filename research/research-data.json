@@ -1,6 +1,217 @@
 {
   "articles": [
     {
+      "slug": "nemotron-dory2-looped-model",
+      "date": "2026-12-23",
+      "category": "Models",
+      "kicker": "One checkpoint, a compute dial",
+      "title": "NVIDIA Dory2.0 4B: A Looped Model That Trades Loops for Accuracy — and Fewer Output Tokens",
+      "summary": "The verdict: Dory2.0 is the most interesting small-model idea of the month for teams running local brains on a quota — one 4B open-weight checkpoint whose shared 24-layer block can run one to four times per token, so the same download serves cheap triage and hard reasoning. NVIDIA reports SWE-bench Verified rising from 47.1 at one loop to 65.5 at four, AIME25 from 74.8 to 94.6, and 34% fewer output tokens at two loops and 44% fewer at four. Those are NVIDIA's own numbers, unreplicated, and serving support is still catching up — but the mechanism, elastic compute with no extra parameters, is exactly the dial local agent stacks have been missing.",
+      "hook": "Same 4B weights, one to four loops per token: accuracy up, output tokens down.",
+      "takeaways": [
+        "One 4B checkpoint, 256K context, BF16/NVFP4/GGUF open weights; loop count is set per request, adding compute but no parameters.",
+        "NVIDIA-reported: SWE-bench Verified 47.1 to 65.5 and AIME25 74.8 to 94.6 from one to four loops.",
+        "Two loops is NVIDIA's sweet spot: 34% fewer output tokens and cheaper per solved task than one loop on 10 of 13 benchmarks."
+      ],
+      "image": "img/nemotron-dory2-looped-model.jpg",
+      "problem": "Local agent stacks face a sizing trap. A small model is cheap and fast enough for classification, triage and routing, but too weak for the hard reasoning step; a large model handles the hard step but is wasteful to load, slow to serve, and expensive to run on every trivial call. The usual answers — load two models, route to a cloud API, burn free-tier quota — all add moving parts or cost. What teams actually want is one resident model whose effort can be dialed per job: cheap for the easy majority, deeper for the few calls that decide quality. Until now that dial mostly meant longer reasoning traces, which spend more output tokens to think harder.",
+      "solution": "Dory2.0, released December 22 under the OpenMDW-1.1 license in BF16, NVFP4 and GGUF formats, loops instead. Its 52 layers form an input block of 14, a shared recurrent block of 24, and an output block of 14; a request runs the recurrent block one to four times, so a token passes through 52 layers at one loop and 124 at four, reusing the same weights each time. Loop conditioning tells the block where it is in the requested budget, and an adaptive-delta update lets each token decide how far to move toward the loop's revision. A post-training stage NVIDIA calls depth distillation has the deeper configuration teach the shallower one, raising the one-loop average across its 13 benchmarks from 38.5 to 43.3. Context runs to 256K tokens.",
+      "benefit": "The benefit is twofold, and the second half is the surprise. Accuracy rises with loops on every benchmark NVIDIA measured, with most of the gain arriving at the second loop: the 13-benchmark average goes 43.3, 55.0, 57.8, 58.6 across one to four loops. And because the model refines its hidden state before predicting each token, it needs fewer tokens to solve a task — 34% fewer output tokens at two loops, 44% fewer at four, as geometric means over those benchmarks. NVIDIA estimates cost per solved task, failures included, is lower at two loops than one on 10 of 13 benchmarks, and less than half on SciCode, GDPval and Terminal-Bench 2.1. For a team whose cost lever is output tokens, a model that thinks deeper per token and talks less is the right shape.",
+      "apply": "Trial it as a dial, not as a replacement brain. On a Docker VM or GPU PC, run the BF16 GGUF — 8.24 GB per the model card in our research notes — using NVIDIA's patched llama.cpp branch, since mainline llama.cpp and vLLM support was still in review at release. Put it through ten of your own triage and coding prompts at one, two and four loops, and measure accuracy, output tokens and latency against your current local model. The routing rule to test: one loop for classification and routing, two as the default working setting, four reserved for hard reasoning where a wrong answer costs more than the extra compute. Adopt only if your prompts, not NVIDIA's benchmarks, show the token saving.",
+      "stats": [
+        {
+          "value": "47.1 to 65.5",
+          "label": "SWE-bench Verified, one to four loops, NVIDIA-reported"
+        },
+        {
+          "value": "74.8 to 94.6",
+          "label": "AIME25, one to four loops, NVIDIA-reported"
+        },
+        {
+          "value": "-34% / -44%",
+          "label": "Output tokens at two and four loops versus one, NVIDIA geometric mean over 13 benchmarks"
+        },
+        {
+          "value": "256K",
+          "label": "Context length; one 4B checkpoint in BF16, NVFP4 and GGUF"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How looping works",
+          "body": "Most models spend more compute by generating more tokens. Dory2.0 also spends compute inside each token: the shared 24-layer recurrent block runs repeatedly, refining the hidden state before the next token is predicted. Each extra loop adds 24 layer visits per token and zero parameters, so memory for weights stays at the 4B size while effective depth grows. Two design details matter. Loop conditioning separates the second loop of a two-loop request, which is the final step, from the second loop of a four-loop request, which is halfway — the block behaves differently in each case. And last-loop KV caching keeps attention KV memory at its one-loop size for any loop count, so deeper thinking does not inflate the cache the way a bigger model would."
+        },
+        {
+          "heading": "Depth distillation: the model teaches itself",
+          "body": "A looped model contains its own stronger teacher: itself at a higher loop count. After reinforcement learning, Dory2.0 at one loop trailed its four-loop self by almost 20 points on average across the 13 benchmarks. Depth distillation narrows that gap with on-policy distillation — the low-loop student generates answers, the high-loop teacher scores every token, and the student is pushed toward tokens the teacher rates higher. No separate teacher model, no shared-tokenizer constraint, no verifier needed. The reported effect is substantial: the one-loop average rose from 38.5 to 43.3, which is what makes the cheap setting usable rather than a degraded fallback. It is a training idea other small-model teams can steal even without looping."
+        },
+        {
+          "heading": "The two-loop sweet spot",
+          "body": "Read NVIDIA's cost analysis as a routing recommendation. Four loops give the highest average accuracy and the best scores on all three math benchmarks in their comparison, against models up to 35B total parameters. But cost per solved task at four loops beats one loop on only six of 13 benchmarks, while two loops beat it on ten — most of the accuracy and token saving arrives with the second loop, and later loops buy smaller gains at full compute price. There is also a decoding trick: draft tokens at one loop, verify at four, for up to 1.78 times faster decoding without a separate draft model, since the drafter and verifier are the same weights. A sane default policy writes itself: two loops normally, four when the task is hard and the answer is checked anyway."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against a bigger dense model, Dory2.0 trades resident memory for per-token compute: you hold 4B weights and pay depth only when you ask for it, instead of holding a much larger checkpoint for every call. Against mixture-of-experts models in the comparison, such as the 35B-A3B and 26B-A4B baselines NVIDIA measured, the looped model at four loops claims the highest 13-benchmark average — but that is NVIDIA's harness, NVIDIA's baselines, and a young release. Against simply prompting a small model to reason longer, looping is the opposite bet: fewer, better-refined tokens instead of a longer trace. The honest weakness is ecosystem: patched-branch serving today, mainline support in review, and no independent replication yet."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch for independent benchmark replication, especially SWE-bench Verified, where a jump from 47.1 to 65.5 on the same weights is the claim that would change local-model planning. Watch mainline llama.cpp and vLLM support landing, because that is the difference between a research trial and a deployable local brain. Watch quantization behavior: the NVFP4 and GGUF builds matter for consumer hardware, and looped computation may interact with quantization error differently than a standard model. And watch whether the token-efficiency claim survives real agent workloads, where tool calls and structured output dominate — fewer reasoning tokens help only if the savings show up in your transcripts."
+        }
+      ],
+      "checklist": [
+        "Download the GGUF build and NVIDIA's patched llama.cpp branch; note mainline support was still in review at release.",
+        "Run ten of your own triage and coding prompts at one, two and four loops; record accuracy, output tokens, latency.",
+        "Compare against your current local model on the same prompts before changing any routing.",
+        "Test the routing rule: one loop for classification, two by default, four for hard checked reasoning.",
+        "Revisit adoption when mainline serving support lands and independent benchmarks appear."
+      ],
+      "caveats": "Every benchmark and cost figure here is NVIDIA-reported from its own harness; no independent replication was available at release, and we have not run Dory2.0 ourselves. License, formats and the 8.24 GB GGUF size are as reported in our December 23 research notes from the model card; verify before deploying. Serving through a patched branch is a trial posture, not production.",
+      "source_name": "NVIDIA Nemotron Labs — Dory2.0 4B",
+      "source_url": "https://research.nvidia.com/labs/nemotron/dory2.0/"
+    },
+    {
+      "slug": "elen-decision-memory-mcp",
+      "date": "2026-12-23",
+      "category": "Tools",
+      "kicker": "Pointer first, supersede explicitly",
+      "title": "Elen: Decision Memory for Agents That Returns Pointers First and Marks Dead Rulings Superseded",
+      "summary": "The verdict: Elen names the exact failure most agent memory systems have — stale, superseded rulings resurfacing from fuzzy search and re-litigating settled calls — and builds the missing shape. This AGPL-3.0 MCP server records decisions with their bounding constraints in local SQLite, retrieves pointer-first (SUGGEST returns top-K IDs and summaries, EXPAND fetches full text only on request), and makes SUPERSEDE an explicit act that deprecates an outdated decision instead of leaving both alive in memory. It is tiny and young, agents need priming to call it reliably, and cross-workspace sharing is proprietary — but as a protocol to trial on one repo, or a design to steal, it is directly on target.",
+      "hook": "Agents re-litigate settled decisions. Elen makes superseding them an explicit act.",
+      "takeaways": [
+        "Four verbs: SUGGEST pointer IDs first, EXPAND full text on request, COMMIT with hashed constraints, SUPERSEDE to deprecate.",
+        "AGPL-3.0, local SQLite, MCP server at v0.5.0 on npm, Node.js 22.14 or newer; works with any MCP client.",
+        "Open core boundary: single-project local memory is open; cross-workspace shared-pool discovery is proprietary."
+      ],
+      "image": "img/elen-decision-memory-mcp.jpg",
+      "problem": "Agent teams do not mainly suffer from forgetting. They suffer from remembering wrong: an old ruling, later replaced, still sits in memory files, chat logs and vector indexes, and fuzzy retrieval surfaces it beside — or instead of — the current one. The agent then re-litigates a settled call, or worse, follows the dead rule confidently. Standard vector databases make this worse in a second way, flooding the context window with fuzzy, partially relevant text chunks that cost tokens and blur which statement governs. Chat logs are ephemeral, documents drift, and nothing in a typical RAG stack represents the single most important fact about a decision: whether it is still in force, and what replaced it if not.",
+      "solution": "Elen is a decision record protocol packaged as an MCP server. Agents COMMIT decisions as nodes in a graph, each with its question, decision text and discrete constraints — plain-text rules like a latency budget — hashed with SHA-256 so identical constraint sets deduplicate instead of multiplying. Retrieval is pointer-first: SUGGEST returns only minimal top-K pointer IDs and summaries, and EXPAND fetches the full record only when the agent explicitly asks, so precedent checks cost a handful of tokens instead of a context dump. When a new ruling replaces an old one, SUPERSEDE explicitly deprecates the outdated node and wires the graph edge, advancing the record instead of leaving two contradictory decisions equally alive. Storage is a local SQLite file; nothing leaves the machine unless you opt into the vendor's cloud.",
+      "benefit": "The benefit is precedent you can trust at a token price you can afford. Pointer-first retrieval means an agent can check 'have we decided this?' before every plan without paying for full-text recall, and explicit supersession means the answer distinguishes the current ruling from the dead one — the precise distinction fuzzy memory cannot make. Constraint sets travel with the decision, so expanding a pointer returns the bounds that made the decision correct, not just its headline. For a team whose recurring failure is superseded rulings resurfacing — process rules, architecture calls, acceptance criteria — this is the missing data shape: decisions as a versioned graph, not prose chunks ranked by similarity.",
+      "apply": "Trial it locally on one repository, where the open core is complete. Install the MCP server pinned at v0.5.0, add the behavioral priming Elen itself insists on — an AGENTS.md section telling agents when to suggest, expand, commit and supersede, because MCP tools alone do not create the habit — then seed twenty real team decisions, deliberately including three that were later superseded. Ask five precedent questions whose correct answers depend on the supersession, and check whether it returns the current ruling rather than the dead one. Count tokens against your current recall path. If it passes, the adoption question becomes scope: single-project local memory is open, while team-wide shared-pool discovery is the vendor's proprietary layer, so a multi-repo team either builds that layer or treats Elen as a protocol blueprint.",
+      "stats": [
+        {
+          "value": "4 verbs",
+          "label": "SUGGEST, EXPAND, COMMIT, SUPERSEDE — the whole protocol surface"
+        },
+        {
+          "value": "v0.5.0",
+          "label": "MCP server version on npm at our check; Node.js 22.14 or newer required"
+        },
+        {
+          "value": "Local SQLite",
+          "label": "Default storage on your machine; cloud sync is opt-in and proprietary"
+        },
+        {
+          "value": "AGPL-3.0",
+          "label": "License of the open core; cross-workspace discovery is not open"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "The flow is a loop agents run around decisions. Facing a technical choice, the agent calls SUGGEST and gets pointer IDs with one-line summaries. If a pointer looks relevant, EXPAND materializes the full decision with its constraints and rationale. After resolving the question, COMMIT writes the new decision as a graph node, referencing the precedents it relied on. If the new decision invalidates an old one, SUPERSEDE marks the old node deprecated and links the replacement. Around that core sit operational tools: status and context snapshots, duplicate and stale-cluster consolidation with backup before destructive operations, export and import as JSON, and project segmentation resolved from an explicit flag, a venture map, or the git remote — never from the OS username, so records do not land in the wrong namespace."
+        },
+        {
+          "heading": "Why pointer-first matters",
+          "body": "Token economics decide whether agents actually check precedent. If every check injects several full-text chunks, teams ration checks and agents skip them; if a check costs a short list of IDs and summaries, checking before every plan is affordable. Pointer-first retrieval also improves judgment: the agent sees the landscape of relevant decisions before committing context to one, and expansion is a deliberate act with a specific ID, which makes hallucinated constraints harder — the protocol instructions explicitly forbid inventing what a pointer says. This is the same discipline good human teams use with decision logs and RFC indexes: titles first, documents on demand. Elen's contribution is packaging it as MCP verbs an agent can be primed to call."
+        },
+        {
+          "heading": "The honest limits",
+          "body": "Elen is a tiny, young project — single-digit stars at our check, version 0.5.0, no releases cut — so maturity and bus-factor are real risks, and the AGPL-3.0 license needs a look before embedding it in anything distributed. The behavioral caveat is stated by the project itself: agents will not reliably call suggest or commit without AGENTS.md priming, so the system is only as good as the habit you install around it. And the open-core boundary cuts exactly where teams feel pain: decisions are strictly isolated per project by default, and cross-workspace shared-pool discovery — finding that another repo already settled this — is proprietary cloud functionality, not shipped in the open packages. A single team spanning many repos would build that layer itself."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against vector RAG over memory files, Elen trades fuzzy recall of everything for exact recall of decisions: narrower, but with currency and supersession that similarity search cannot express. Against a curated MEMORY.md with annexes, it trades human-readable prose for a queryable graph — the prose file remains better for narrative context, the graph better for precedent checks at scale. Against a shared SQL todo or board, it records why and under what constraints, not just what and who. The strongest use may be hybrid: keep curated memory for orientation, add a decision graph for rulings that get superseded, and let pointer-first checks guard the places where stale rules do damage. Whether that graph is Elen itself or your own implementation of its protocol is a build-versus-adopt call the trial should inform."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Watch whether the protocol verbs stabilize past 0.5.0 and whether other MCP clients and agent frameworks adopt the suggest-expand-commit-supersede shape, because a shared convention is worth more than any single server. Watch the open-core boundary: if cross-workspace discovery stays proprietary, teams will either accept the cloud or reimplement the pool, and either outcome shapes adoption. Watch consolidation quality — suggesting duplicate and stale clusters is where a decision graph either stays trustworthy or rots into the same swamp it replaced. And watch your own trial metric most: five precedent questions, three superseded seeds, current ruling returned every time, at fewer tokens than today's recall."
+        }
+      ],
+      "checklist": [
+        "Install the MCP server pinned at v0.5.0 on one repository; keep storage local SQLite for the trial.",
+        "Add AGENTS.md priming: when to suggest, expand, commit and supersede — tools alone create no habit.",
+        "Seed twenty real decisions, including three later superseded, with their constraints as discrete rules.",
+        "Ask five precedent questions that hinge on supersession; verify current rulings win and count tokens.",
+        "Decide scope honestly: open single-project memory versus building your own cross-repo sharing layer."
+      ],
+      "caveats": "Elen is young and small; we have not run it ourselves, and its effectiveness depends on agent priming discipline the project itself flags as essential. Version, license, storage and open-core boundary are as documented in the repository README at our December 23 check. AGPL-3.0 obligations should be reviewed before any distributed or commercial embedding.",
+      "source_name": "Elen on GitHub — LearningNodes/Elen",
+      "source_url": "https://github.com/LearningNodes/Elen"
+    },
+    {
+      "slug": "agent-time-billing-evidence-opportunity",
+      "date": "2026-12-23",
+      "category": "Opportunities",
+      "kicker": "Product opportunity: billable, defensibly",
+      "title": "Opportunity: Freelancers Can't Bill AI-Agent Time Defensively — Sell the Evidence Pack, Not Another Timer",
+      "summary": "The verdict: agent time tracking is validated and already crowded, but nobody produces the client-ready evidence that makes an invoice defensible — and that gap is the product. HeyTimer launched on Show HN on December 22 tracking Claude Code, Codex, Cursor, Antigravity and Copilot active-versus-waiting time, at $39 once for Solo Cloud and $8 per seat per month for Team billed yearly; guides from WorKudos and Hourbrook already teach freelancers how to answer clients asking why six hours is still six hours when the agent does the typing. Trackers count minutes. The contested unit — human attention versus agent runtime versus waiting, parallel agents, unsplittable subscriptions — needs a ledger and an audit record, not a stopwatch.",
+      "hook": "Trackers count agent minutes. Clients dispute them. Nobody ships the evidence pack.",
+      "takeaways": [
+        "Validation is fresh: HeyTimer launched December 22, Solo Cloud $39 once, Team $8/seat/month billed yearly.",
+        "The gap is defensibility: human vs agent vs waiting clocks, parallel overlap, subscription splits, task-linked audit records.",
+        "Proposed wedge: local-first agent-time ledger exporting an invoice-ready evidence pack at validated price points."
+      ],
+      "image": "img/agent-time-billing-evidence-opportunity.jpg",
+      "problem": "Hourly freelancers and small consultancies now deliver work partly typed by coding agents, and the invoice conversation has broken. Clients reasonably ask what they are paying for when an agent ran for forty minutes, whether waiting time counts, and whether two agents on two clients in the same hour means double billing. Flat AI subscriptions compound it: a monthly seat fee cannot be cleanly split per client, yet it is a real cost of delivery. Existing trackers record duration, and the published guidance tells freelancers to keep a manual record tying minutes to repo, task and pull request — advice that concedes no tool generates that record. The freelancer is left defending a number with screenshots and memory, which is where discounts and disputes are born.",
+      "solution": "Build the ledger, not the timer. A local-first tool hooks the sessions freelancers already run — Claude Code, Codex, Antigravity and peers — maps each repo to a client and project, and keeps three clocks separate: human attention, agent runtime, and waiting. It flags parallel overlap so the same hour is never silently billed twice, attaches token and model cost where the assistant exposes it, and allocates subscription cost across clients by a stated rule. The output is the product: an invoice-ready evidence pack with agent time as its own line, the session record behind every number, and links to the tasks and pull requests the time produced. Unattended time is never billable by default; the freelancer chooses the policy, the tool enforces and documents it.",
+      "benefit": "Willingness to pay is demonstrated at exactly the price points this would charge. HeyTimer's launch pricing — free local tier, $39 once for Solo Cloud sync, $8 per seat per month billed yearly or $12 monthly for Team — shows freelancers and small teams pay for agent-aware tracking, and the existence of billing guides from WorKudos in December and Hourbrook in November shows the client conversation is already happening without tooling support. A proposed price mirroring the validated market, $39 once solo and roughly $8 to $12 per seat per month for teams, needs no new budget category: it replaces the tracker line item while answering the harder question. The defensibility wedge also raises willingness to pay beyond tracking, because one successfully defended invoice is worth more than a year of seat fees.",
+      "apply": "Phase one is a local ledger for one freelancer workflow: read Claude Code and Codex sessions, map repos to clients, split the three clocks, flag overlaps, and export the evidence pack as PDF and CSV beside a normal invoice. Phase two adds the remaining assistants, subscription allocation rules, and team reporting with per-seat policies. Phase three is the trust layer: signed or hash-chained records a client can verify without trusting the freelancer's spreadsheet. Positioning stays disciplined throughout — never another timer, always the record behind the number — and the default policy never bills unattended time, because the product's credibility with clients is the asset being sold. Validate with freelancers who already lost the six-hours argument, not with people who find tracking interesting.",
+      "stats": [
+        {
+          "value": "$39 once",
+          "label": "HeyTimer Solo Cloud price at December 22 launch; local tier free"
+        },
+        {
+          "value": "$8/seat/mo",
+          "label": "HeyTimer Team price billed yearly, $12 billed monthly, at launch"
+        },
+        {
+          "value": "5 assistants",
+          "label": "HeyTimer tracks Claude Code, Codex, Cursor, Antigravity and Copilot sessions"
+        },
+        {
+          "value": "$39 / $8-12",
+          "label": "Proposed solo and team pricing mirroring the validated market — a proposal, untested"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What the market already proved",
+          "body": "HeyTimer's December 22 Show HN launch is the cleanest validation: automatic timers for Claude Code, Codex, Cursor, Antigravity and GitHub Copilot, waiting time paused out of the working total, manual timers and client rates beside them, local-first entries, PDF and CSV export, token usage where exposed. That a tracker built around agent sessions launched with paid sync and team tiers says the pain is current and monetizable. The guides prove the second half: WorKudos published how to bill AI agent hours on December 15 and Hourbrook covered billing agent time on November 4, both because clients ask the six-hours question. When guidance content appears before tooling, the workflow is being done by hand — the classic shape of an unbuilt product."
+        },
+        {
+          "heading": "Why minutes are not the billable unit",
+          "body": "A timer answers how long. An invoice needs what kind. Human attention spent directing, reviewing and fixing agent work is plainly billable expertise. Agent runtime under supervision is a judgment call clients accept when it is itemized honestly. Waiting — the agent paused for input, or the human waiting on a long run — is where trust dies if it is billed silently. Parallel agents break the hour itself: two clients' agents running simultaneously cannot both own the same sixty minutes of human time, though both consumed compute. And subscription cost is real but indivisible without an allocation rule. A ledger that separates these clocks, flags overlap and states its allocation rule turns an argument into an exhibit."
+        },
+        {
+          "heading": "The evidence pack is the product",
+          "body": "Freelancers do not need another dashboard; they need the attachment that ends the email thread. The pack shows, per invoice line, the sessions behind it: assistant, repo, task or pull request, human minutes, agent minutes, waiting excluded, token and model cost, and the policy applied. Local-first collection matters because session data reveals client code and working patterns; entries staying on the freelancer's machine, exportable on demand, is the trust posture HeyTimer already validates. The pack also protects the freelancer in the other direction: when a client underestimates agent supervision, the record shows review and correction time that pure typing metrics hide. Selling defensibility rather than tracking changes the buyer conversation from productivity to revenue protection."
+        },
+        {
+          "heading": "Compared honestly",
+          "body": "Against HeyTimer, WorKudos-adjacent guidance and plain trackers like Time Trakkr named in our research notes, the wedge is narrow and must stay narrow: they occupy tracking, and a head-on timer clone loses to a launched product with a free local tier. Against manual records, the ledger wins on completeness and loses on setup — repo-to-client mapping and policy choices are real onboarding. Against value-based pricing, which dissolves the hourly argument entirely, the honest answer is that many clients and contracts still run on hours, and evidence serves those engagements today. The risks are platform dependence on session formats assistants control, waiting-detection accuracy that varies by assistant, and the temptation to bill unattended time by default, which would destroy the credibility the product exists to create."
+        },
+        {
+          "heading": "Pricing and packaging",
+          "body": "Anchor on observed prices and label proposals as proposals. HeyTimer proves $39 once for solo sync and $8 per seat per month billed yearly for teams, with a free local tier as the funnel. A proposed mirror — $39 once solo, roughly $8 to $12 per seat per month team — positions the ledger as a replacement purchase rather than a new category, with the evidence pack as the reason to switch. The free tier should prove the three-clock split on one assistant; the paid tier unlocks all assistants, overlap flags, subscription allocation and the client-ready pack. What must not be copied is any incentive toward inflated minutes: pricing per seat, never per billed hour, keeps the tool's interest aligned with accurate records."
+        },
+        {
+          "heading": "Risks and honesty constraints",
+          "body": "Session hooks read sensitive material — prompts, code paths, client names — so local-first storage, explicit export and no silent cloud sync are requirements, not features. Waiting and attention detection will be imperfect and varies by assistant; the pack must show its method rather than present estimates as measurements. Overlap flags must warn, not accuse: parallel agents are legitimate, double-billed human attention is the violation. Tax, employment and contract rules differ by jurisdiction and engagement, so the tool documents time and policy without giving billing advice. And the market window is open precisely because incumbents can add evidence export — speed and freelancer trust, earned by conservative defaults, are the moat available."
+        }
+      ],
+      "checklist": [
+        "Build phase one local-first: Claude Code and Codex sessions, repo-to-client mapping, three separate clocks.",
+        "Flag parallel overlap and exclude waiting by default; never bill unattended time without explicit policy.",
+        "Export an invoice-ready evidence pack, PDF and CSV, tying every line to sessions, tasks and pull requests.",
+        "Price-test the proposed $39 solo and $8-12 team tiers with freelancers who have faced the billing dispute.",
+        "Add remaining assistants, subscription allocation and verifiable records only after pack demand is proven."
+      ],
+      "caveats": "HeyTimer features and pricing are as reported in December 22 launch coverage checked against its official site on December 23; verify current pricing before building. WorKudos and Hourbrook guide dates are from our research notes. The proposed pricing mirrors HeyTimer's and is untested for an evidence-pack product; no freelancer has bought this ledger yet, and waiting-detection accuracy varies by assistant.",
+      "source_name": "Team research — HeyTimer launch coverage",
+      "source_url": "https://gptonline.ai/heytimer-ai-coding-time-tracking/"
+    },
+    {
       "slug": "codex-cli-0-180-exec-flags",
       "date": "2026-12-23",
       "category": "Tools",
