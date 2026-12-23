@@ -1,6 +1,64 @@
 {
   "articles": [
     {
+      "slug": "codex-cli-0-180-exec-flags",
+      "date": "2026-12-23",
+      "category": "Tools",
+      "kicker": "OpenAI shipped Codex CLI 0.180.0 on December 23, and the headline is not a model - it is control. Local codex exec and codex review runs can now set reasoning effort, verbosity and reasoning summary per invocation, and codex exec can also set service tier, approval reviewer, web search and memory reads from the command line. The change to check before you upgrade: eligible workspace-write sessions now default to automatic approval review, unless you chose a reviewer explicitly or a managed policy says otherwise.",
+      "title": "Codex CLI 0.180.0: Per-Run Dials for Effort, Reviewer and Web Search - and Auto-Review Is Now the Default",
+      "summary": "Codex CLI 0.180.0 (rust-v0.180.0), released December 23, 2026, moves settings that used to live in config files or interactive menus onto the command line for local, non-interactive runs. codex exec and codex review accept --effort for reasoning effort, and local runs also support --verbosity and --reasoning-summary. Local codex exec additionally controls service tier (--service-tier), approval reviewer (--approvals-reviewer), web search (--web-search) and memory reads per invocation, so a script or CI job can state exactly how much thinking, speed, oversight and outside access a run gets, instead of inheriting whatever the machine's config happens to say. Eligible workspace-write sessions now default to automatic approval review, respecting explicit reviewer choices and managed policies. Codex can also follow long-running MCP tasks to completion with live progress in the TUI and in codex exec, and you can start a new session, resume a thread by name or ID, or open settings while a turn is still running. Bug fixes include Linux sandbox permission enforcement across symlinks and bind mounts, /export silently omitting messages from partially loaded history, and auto-compaction accounting for incoming prompt text.",
+      "hook": "Anyone who runs a coding agent from a script knows the quiet failure mode: the job works, but you cannot say exactly what it ran with. Reasoning effort came from a config file someone edited last month, web search was on or off by inheritance, memory reads happened because the machine was set up that way, and approvals went to whoever - or whatever - the default reviewer was. That is fine for a chat and bad for automation, where the same command should mean the same run on every machine, and a cheap triage pass should not silently spend like a deep review. Codex 0.180.0 attacks that gap directly: the dials move onto the command line, per invocation, where a script can pin them, a log can show them, and a reviewer can diff them. The flip side is the new default: workspace-write sessions that qualify now get automatic approval review unless you said otherwise - fewer interruptions, but a different answer to 'who approved that?' than the one your team may have assumed yesterday.",
+      "takeaways": [
+        "Codex CLI 0.180.0 shipped Dec 23, 2026 (rust-v0.180.0); the theme is per-run control for local, non-interactive runs.",
+        "--effort sets reasoning effort in codex exec and codex review; local runs also support --verbosity and --reasoning-summary.",
+        "Local codex exec can now set --service-tier, --approvals-reviewer, --web-search and memory reads per invocation - pin them in scripts and CI instead of inheriting machine config.",
+        "Default change to verify: eligible workspace-write sessions now default to automatic approval review, respecting explicit reviewer choices and managed policies.",
+        "Long-running MCP tasks can be followed to completion with live progress in the TUI and codex exec; new session, resume-by-name/ID and settings are available while a turn runs.",
+        "Fixes worth knowing: Linux sandbox permissions across symlinks/bind mounts, /export omitting partially loaded history, auto-compaction counting incoming prompt text."
+      ],
+      "image": "img/codex-cli-0-180-exec-flags.jpg",
+      "problem": "Non-interactive agent runs inherit too much. When codex exec is launched from CI, a cron job, a queue worker or another agent, the settings that decide cost and risk - how hard the model thinks, which service tier it runs on, whether it may search the web, whether it reads memory, and who reviews its approval requests - have historically come from layered config on that machine. Two machines with the same command can run two different jobs; a job tuned for a quick pass can drift into an expensive one after a config edit; and when something goes wrong, the command line in the log does not tell you what the run actually was. The approval question is the sharpest version: in a workspace-write session the agent can change files, so who reviews the requests that exceed its sandbox - a human, an automatic reviewer, a managed policy - is a safety decision, and safety decisions should be explicit, reviewable and identical across machines, not ambient defaults nobody remembers setting.",
+      "solution": "Codex 0.180.0 puts those decisions on the command line for local runs. Reasoning effort is set with --effort in both codex exec and codex review, and local runs also accept --verbosity and --reasoning-summary, so output shape is pinned alongside thinking depth. Local codex exec gains direct control of service tier (--service-tier, for new local conversations), approval reviewer (--approvals-reviewer), web search (--web-search) and memory reads per invocation - each run states its own speed/cost posture, oversight, outside access and memory access. Alongside the flags, eligible workspace-write sessions now default to automatic approval review, while explicit reviewer choices and managed policies are respected, so the default only fills the gap where nobody chose. The release also makes long-running work visible: Codex follows MCP tool calls that return tasks through to completion and shows live progress in both the TUI and codex exec (with app-server progress documented for client builders), and interactive users can start a new session, resume a thread by name or ID, or open settings while a turn is running instead of waiting for it to finish. Underneath are fixes that matter to automated use: Linux sandbox permission enforcement across symlinks and bind mounts (and concurrent sandbox runs no longer removing mount points still in use), /export no longer silently omitting messages when history was only partially loaded, disconnected Cloud threads reopening without resending confirmed messages, and automatic context compaction accounting for incoming prompt text before a turn starts.",
+      "benefit": "The benefit is reproducibility where it counts. A CI review job can pin low effort, no web search and no memory reads; a nightly deep-fix job can pin high effort and an explicit reviewer; both commands say what they are, in the repo, in the log, on every machine. Cost control stops depending on config hygiene, because effort and service tier are chosen per job rather than per laptop. Oversight becomes a stated policy instead of an accident: --approvals-reviewer lets a team decide, per automation, whether approvals go to a human or to automatic review, and the new workspace-write default means sessions nobody configured still get reviewed rather than stalling or proceeding unreviewed - provided the team consciously accepts that default. Live progress for long-running MCP tasks closes another automation blind spot: a task-backed tool call that runs for minutes is now something exec can follow and display, instead of a silent hang that looks identical to a stuck process.",
+      "apply": "Upgrade deliberately, then pin what you run. First, check the default before it checks you: on a test workspace-write session, confirm whether automatic approval review now handles requests you expected a human to see, and if that is not your policy, set the reviewer explicitly (--approvals-reviewer for exec runs, or your managed policy) rather than relying on the old behavior. Second, audit every scripted codex exec and codex review invocation you own - CI, cron, queue workers, wrapper scripts - and add the flags that state intent: --effort matched to the job (cheap triage low, real review high), --web-search and memory reads only where the job needs them, --service-tier where latency or cost matters. Third, run the same pinned command on two machines and diff behavior; the point of per-invocation flags is that machine config stops being a variable. Fourth, if you use task-backed MCP tools, test a long-running one under codex exec and confirm live progress appears, so timeouts in your automation can distinguish working from stuck. Fifth, pin the CLI version in CI as you would any dependency: a release that changes an approval default is exactly the kind that should arrive by a reviewed bump, not by surprise. Keep humans as the reviewer for anything irreversible until your own logs show automatic review catching what you need it to catch.",
+      "stats": [
+        {
+          "value": "0.180.0, Dec 23, 2026",
+          "label": "Codex CLI rust-v0.180.0 released Dec 23, 2026 - per OpenAI's GitHub release notes, read Dec 23, 2026"
+        },
+        {
+          "value": "--effort in exec + review",
+          "label": "Reasoning effort is now settable per invocation in codex exec and codex review, with --verbosity and --reasoning-summary for local runs - per the 0.180.0 release notes"
+        },
+        {
+          "value": "4 more exec dials",
+          "label": "Local codex exec also controls service tier, approval reviewer, web search and memory reads per invocation (--service-tier, --approvals-reviewer, --web-search) - per the release notes and linked PRs"
+        },
+        {
+          "value": "Auto-review by default",
+          "label": "Eligible workspace-write sessions now default to automatic approval review, respecting explicit reviewer choices and managed policies - the default change to verify before upgrading"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What to check before you call it done",
+          "body": "First, the approval default is a policy change wearing a convenience feature's clothes. Automatic review means fewer stalls, but it also means requests a human used to see may now be decided without one; the release notes say explicit reviewer choices and managed policies are respected, so the safe move is to make your choice explicit everywhere it matters and treat the default as a fallback, not a decision. Second, flags only help if they are actually pinned: a script that adds --effort but still inherits web search, memory reads and reviewer from machine config is only half reproducible, so audit the whole invocation, not just the new flag you wanted. Third, service tier and effort interact with cost and latency in ways the release notes do not quantify - there are no benchmark or pricing figures in the notes, so measure your own jobs before and after rather than assuming a tier is cheaper or faster for your workload. Fourth, the Linux sandbox fixes (symlinks, bind mounts, concurrent mount points) are a reminder that sandbox enforcement had edges; if you run Codex on Linux with symlinked workspaces, re-test your denial cases on 0.180.0 instead of assuming they behaved before. We have not run 0.180.0 hands-on; facts are from OpenAI's official release notes for rust-v0.180.0, read Dec 23, 2026."
+        }
+      ],
+      "checklist": [
+        "Before upgrading shared machines, test a workspace-write session: does automatic approval review now decide requests a human used to see?",
+        "Set the approval reviewer explicitly (--approvals-reviewer / managed policy) wherever the default is not your policy.",
+        "Audit scripted codex exec / codex review calls; pin --effort, --web-search, memory reads and --service-tier per job.",
+        "Run the same pinned command on two machines and confirm identical behavior - config should no longer be a variable.",
+        "Test a long-running task-backed MCP tool under codex exec; confirm live progress distinguishes working from stuck.",
+        "Pin the Codex CLI version in CI; take approval-default changes by reviewed bump, not surprise.",
+        "On Linux with symlinked workspaces, re-test sandbox denial cases after the symlink/bind-mount fixes."
+      ],
+      "caveats": "Facts are from OpenAI's official Codex CLI 0.180.0 release notes (rust-v0.180.0, Dec 23, 2026), read Dec 23, 2026; not hands-on testing. The notes give no cost, latency or quality figures for effort levels or service tiers, so none are claimed here - measure your own jobs. Automatic approval review is now the default for eligible workspace-write sessions; whether that matches your team's oversight policy is a decision to make explicitly, since explicit reviewer choices and managed policies override the default.",
+      "source_name": "OpenAI, Codex CLI release 0.180.0 (rust-v0.180.0) release notes on GitHub, released Dec 23, 2026, read Dec 23, 2026",
+      "source_url": "https://github.com/openai/codex/releases/tag/rust-v0.180.0"
+    },
+    {
       "slug": "agy-fast-antigravity-accelerator",
       "date": "2026-12-22",
       "category": "Tools",
@@ -12063,5 +12121,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-22T08:22:00-06:00"
+  "generated_at": "2026-12-23T08:22:00-06:00"
 }
