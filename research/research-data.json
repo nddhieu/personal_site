@@ -1,6 +1,213 @@
 {
   "articles": [
     {
+      "slug": "jcode-parallel-agents-shared-daemon",
+      "date": "2026-12-24",
+      "category": "Tools",
+      "kicker": "Coding-agent harness · parallel agents, one daemon",
+      "title": "jcode: Many Coding Agents in One Repo, With a Heads-Up When the Ground Shifts",
+      "summary": "Verdict: if you run several coding agents in the same repository, jcode is the first harness built around that collision instead of treating it as your problem. It is a MIT-licensed Rust harness where parallel sessions share one background daemon, get notified when a file they read is edited under them, and can message each other directly — and in the author's scripted test, ten headless sessions together used just 62.02 MiB of RAM.",
+      "hook": "Parallel agents that warn each other when shared files change underneath them.",
+      "takeaways": [
+        "Same-repo agents are notified when a file they read is edited by another agent, and can DM or broadcast instead of colliding silently.",
+        "Author's Dec 20 scripted test: 10 headless sessions in 62.02 MiB total, a median 0.67 MiB per additional session.",
+        "MIT-licensed and provider-flexible, but the benchmarks are author-run — trial it on coordination, not on the headline numbers."
+      ],
+      "image": "img/jcode-parallel-agents-shared-daemon.jpg",
+      "problem": "Running one coding agent is a solved shape. Running five in the same repo is not: each session reads files, plans against them, and edits — while another session quietly changes the same ground. The usual fixes are social, not technical: branch-per-agent rules, claim conventions, a human or lead agent merging and resolving conflicts after the fact. The agents themselves never know the code shifted under their feet, so they waste turns rediscovering it or, worse, overwrite each other's work. Memory compounds it: heavyweight harnesses make every extra session expensive, so parallelism is rationed by RAM before it is rationed by ideas.",
+      "solution": "jcode attacks both halves. Architecturally, sessions are thin clients of one shared background daemon, so the marginal cost of another agent is small. On top of that daemon sits native swarm coordination: when agent A edits a file agent B has read, the server notifies B, which can ignore it or check the diff before proceeding. Agents can direct-message one teammate, broadcast to all sessions on the server, or message only the agents in their repo. A coordinator agent can also spawn its own worker swarm, with groups, channels, and completion statuses managed automatically, headless or headed.",
+      "benefit": "The benefit is coordination moving from convention into the harness. A team that today relies on branch claims, draft-PR titles, and a merge gate to keep builders out of each other's way gets a mechanical version of the earliest, cheapest warning: 'the file you are reasoning about just changed.' The near-zero marginal RAM matters for the same reason — a modest always-on machine can host several builders at once, so parallelism stops being a hardware decision. And because it is MIT-licensed with a wide range of provider support, including Claude and OpenAI Codex OAuth sign-in, trying it does not mean abandoning the models you already pay for.",
+      "apply": "Trial it where coordination is the measured variable, not as a wholesale harness switch. On a throwaway clone, run two headless agents on overlapping files and check whether the shift notification actually fires, whether the notified agent checks the diff sensibly, and whether DM/broadcast replaces any of the claim-and-check dance you do today. Compare RAM and token use against your current harness on a small set of fixed tasks. Clone and pin a version for the trial rather than piping an installer script into a shell, and keep your existing merge gate — jcode coordinates agents, it does not review their work.",
+      "stats": [
+        {
+          "value": "62.02 MiB",
+          "label": "Total RAM, 10 headless sessions (author's Dec 20 scripted test)"
+        },
+        {
+          "value": "0.67 MiB",
+          "label": "Median RAM per additional headless session in that test"
+        },
+        {
+          "value": "7.21 MiB",
+          "label": "Median RAM per additional local-terminal session, five turns"
+        },
+        {
+          "value": "19.1 ms",
+          "label": "Time to first input in the author's October comparison"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How the swarm actually coordinates",
+          "body": "Spawn two or more agents in the same repo and the server manages them as a group. The core mechanism is read-tracking: the daemon knows which files each agent has read, so an edit by one becomes a targeted notification to exactly the agents whose mental model just went stale — not a broadcast everyone must filter. Messaging is layered on top: direct messages for one-to-one handoffs, broadcasts for repo-wide or server-wide announcements. Agents can also spawn their own teammates through a swarm tool, turning the spawner into a coordinator and the spawned sessions into workers, with completion status tracked for the group. That is the shape most multi-agent teams hand-build with queues and status files; here it is a harness primitive."
+        },
+        {
+          "heading": "The memory numbers, honestly framed",
+          "body": "The December test is scripted: five turns with scripted model replies and real tools, median of five runs on Linux, totals including the shared daemon. One headless session used 56.09 MiB; ten used 62.02 MiB — hence the 0.67 MiB median per extra session. Local terminals cost more (159.09 MiB for ten, 7.21 MiB per extra), which is still small. An older October snapshot with live models compared harnesses head-to-head: jcode at roughly 3.3 MB per additional session against figures like 169.3 MB for Claude Code and 194.1 MB for Codex CLI, and 19.1 ms to first input against seconds for some rivals. Treat the cross-tool table as an author's claim to reproduce, not a settled fact; the December within-jcode numbers are the more trustworthy signal, and even they are self-measured."
+        },
+        {
+          "heading": "Compared with coordinating by convention",
+          "body": "The alternative most teams run today is process: one branch per builder, claim-by-draft-PR, a lead who merges, and chat messages when someone is about to touch shared ground. That works, but every step is a human or agent remembering to do it, and the failure mode is silent — two agents editing the same file learn about it at merge time. jcode's notification is earlier and automatic, but narrower: it tells you a file changed, not whether your plan still makes sense, and it does nothing for conflicts across repos or machines. The honest framing is complementary: harness-level shift warnings for the mechanical collisions, your existing review gate for the judgment calls."
+        },
+        {
+          "heading": "Self-dev mode: the unusual extra",
+          "body": "jcode also lets an agent enter a self-development mode where it modifies jcode's own source, builds and tests it, and reloads its own binary across running sessions. That is either delightful or alarming depending on your governance, but it signals where the project is optimized: fast iteration on the harness itself, with infrastructure for an agent to hill-climb its own tooling. For a team evaluating adoption, it cuts both ways — rapid improvement, and a codebase whose behavior can change quickly between versions. Pin versions in any serious trial."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Three things decide whether jcode is a trial or a switch. First, whether shift notifications reduce real collisions in your repo, measured in avoided merge conflicts and wasted turns, not in demo conditions. Second, provider and tooling breadth: the harness supports a wide provider range, but your specific MCP servers, hooks, and workflows need to survive the move. Third, maturity under load — a shared daemon is a single point whose failure touches every session, so how it recovers matters as much as how little RAM it uses."
+        }
+      ],
+      "checklist": [
+        "Clone and pin jcode on a throwaway repo; skip the curl-pipe installer for the trial.",
+        "Run two headless agents on overlapping files and verify the shift notification fires and is acted on.",
+        "Test DM and broadcast between same-repo agents against your current claim convention.",
+        "Measure RAM and tokens versus your current harness on five fixed tasks.",
+        "Keep your existing merge/review gate; judge jcode on coordination saved, not benchmarks."
+      ],
+      "caveats": "All performance figures are author-run: the December numbers use scripted model replies, and the cross-harness comparison is an October snapshot from the project's own README. We have not run jcode ourselves, verified MCP coverage beyond the project's claims, or tested daemon recovery. Adopting a harness is a bigger bet than adding a plugin — the trial should measure coordination, not commit to a switch.",
+      "source_name": "jcode on GitHub",
+      "source_url": "https://github.com/1jehuang/jcode"
+    },
+    {
+      "slug": "lelu-agent-authorization-shadow-mode",
+      "date": "2026-12-24",
+      "category": "Tools",
+      "kicker": "Agent authorization · approval before the tool call runs",
+      "title": "Lelu: An Authorization Layer That Stops the Agent Before the Dangerous Tool Call",
+      "summary": "Verdict: Lelu is the approval-button layer for coding agents, available off the shelf and MIT-licensed. One command installs a hook that checks every Claude Code or Codex tool call before it runs — recursive deletes, force-pushes, reads of .env files and SSH keys — and it starts in shadow mode, recording what it would have blocked while blocking nothing, so you can measure false positives before trusting it with enforcement.",
+      "hook": "Shadow mode first: measure what the guardrail would block before it blocks anything.",
+      "takeaways": [
+        "Every tool call gets one of four decisions — allow, deny, human_review, or a safer-alternative redirect — bound to the exact call reviewed.",
+        "Shadow mode records and blocks nothing until you turn enforcement on, so the first day is pure measurement.",
+        "Self-hosting is free and MIT-licensed; the hosted cloud is free up to 1,000 authorize calls a month."
+      ],
+      "image": "img/lelu-agent-authorization-shadow-mode.jpg",
+      "problem": "Coding agents act through tool calls, and the dangerous ones look exactly like the routine ones until they run: a recursive delete of the wrong path, a force-push over shared history, a read of an .env file or SSH key that then leaks into context. Most setups handle this with prompts ('please be careful'), broad permission modes, or after-the-fact log review — none of which stop the call in the moment. Teams building their own agent platforms end up hand-rolling the same layer: policy checks, a human approval step, an audit trail. It is necessary, unglamorous, and easy to get subtly wrong, especially the part where approval must attach to the exact action reviewed, not to whatever the agent does next.",
+      "solution": "Lelu is an open-source authorization engine that sits between the agent and the real world. For Claude Code and Codex, one setup command installs a hook that intercepts every tool call before execution; the setup shows what it will change, asks first, and preserves your existing hooks. Each call gets one of four decisions: allow, deny with a reason, human_review (the agent pauses until a person approves), or compute — a redirect to a safer alternative or sandbox. Every decision, including the human's, lands in a signed, hash-chained audit log. Crucially, it starts in shadow mode: recording decisions, blocking nothing, until you explicitly turn enforcement on.",
+      "benefit": "Shadow mode is the feature that makes this adoptable. Guardrails usually fail socially before they fail technically — one false block on a legitimate task and the team disables the whole thing. Running a day in shadow mode turns the argument into data: here are the calls that would have been denied or held, and here is whether each call deserved it. The approval binding matters just as much: a human approves the exact call that was reviewed, closing the bait-and-switch gap where an agent gets a yes for one action and executes a variant. And because the engine is MIT-licensed and self-hostable, the audit log and policy stay on your infrastructure.",
+      "apply": "Run the shadow trial against one agent in one repo for a day of real tasks, then read the audit log like a report card: how many calls would have been denied or held, and were they right? Tune policy from that evidence before enabling enforcement, and enable it for the narrowest high-risk categories first — protected-path deletes, force-pushes, secret-file reads. If you build your own agents, the same engine is one HTTP call from any framework, with TypeScript and Python SDKs and an MCP proxy mode for putting approvals in front of existing MCP servers. Before any production use, set the signing and vault keys: the defaults are public, and the project says so plainly.",
+      "stats": [
+        {
+          "value": "4",
+          "label": "Decisions per call: allow, deny, human_review, safer alternative"
+        },
+        {
+          "value": "0 blocked",
+          "label": "In shadow mode — it records decisions and blocks nothing"
+        },
+        {
+          "value": "1,000/mo",
+          "label": "Free authorize calls on the hosted cloud; self-host is free"
+        },
+        {
+          "value": "0.9",
+          "label": "Prompt-injection risk score at or above which calls are denied"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How a decision is reached",
+          "body": "Every action runs a layered pipeline and the strictest outcome wins. A prompt-injection screen scores the call from 0 to 1 — scores of 0.9 and up are denied, 0.5 to 0.9 go to human review. A caller-supplied confidence signal can only tighten a decision, never loosen it, which neatly handles the 'agent lies about its confidence' problem: lying can only hurt the agent. Policy comes from YAML roles and rules, or OPA/Rego, or Cedar, with argument-level conditions where action names alone are not enough. A risk model combines criticality, confidence, reliability, and anomaly signals, and session taint tracking sends egress to review after a sensitive read. Human review supports standing grants, multi-reviewer quorum, and escalation."
+        },
+        {
+          "heading": "Where enforcement actually lives",
+          "body": "Lelu is explicit about its own limit: it advises, and something on the agent's side must obey. The coding-agent hooks, the MCP proxy, and gateway integrations put that obedience outside the model, which is real enforcement. An MCP tool that the model may choose to call is not — a model that decides not to ask is unguarded. Coverage follows that line: Claude Code gets block, ask, and log; Codex hooks cannot prompt, so Lelu blocks instead of asking; any MCP client can be guarded through the proxy; Cursor and VS Code get the ask-only MCP tools. Choosing Lelu means choosing the hook or proxy path, not the polite path."
+        },
+        {
+          "heading": "The audit log as evidence",
+          "body": "Every decision is written to a signed, hash-chained log that can be verified, replayed against a new policy, exported as evidence, or streamed to a SIEM. Replay is the quietly powerful part: before tightening a policy, you can run last month's decisions through the new rules and see exactly what would have changed. Payload handling is configurable — redact or hash tool-call payloads to keep secrets out of the log itself. Audit writes apply backpressure under load rather than dropping records silently, with an explicit opt-out that trades completeness for throughput."
+        },
+        {
+          "heading": "Compared with building your own",
+          "body": "A team with an agent platform roadmap — approval buttons, autonomy levels, allowlists per agent — will recognize this as the same layer they were about to build. Building your own buys exact fit and full control; it costs the long tail: approval binding, quorum, taint tracking, audit chaining, injection screening, and the maintenance of all of it. Lelu's bet is that this layer is commodity infrastructure, priced accordingly: free self-hosted, hosted cloud free to 1,000 calls a month with paid plans covering hosting and volume, never security features. The honest counterweight is youth: a young project means policy formats and APIs may still move, so pin versions and keep your policy exportable."
+        },
+        {
+          "heading": "Risks and sharp edges",
+          "body": "The project documents its own limits unusually well. The injection screen is a speed bump, not a security boundary — paraphrase evades it. Actor names are self-asserted unless you wire workload tokens or per-agent keys, and production use demands separate agent, reviewer, and admin credentials with strict auth on. The engine is single-process with SQLite state, so do not run multiple replicas. YAML deny lists match action names, not arguments, unless you add Rego or condition rules. None of these are disqualifying; all of them belong in the trial plan rather than being discovered in production."
+        }
+      ],
+      "checklist": [
+        "Install with the one-command setup on Linux or macOS; confirm it preserves your existing hooks.",
+        "Run shadow mode for a day of real tasks in one repo; block nothing yet.",
+        "Read the audit log: count would-be denies and holds, and judge each one.",
+        "Set signing and vault keys to random values before any enforcement — defaults are public.",
+        "Enable enforcement narrowly first: protected deletes, force-pushes, secret-file reads."
+      ],
+      "caveats": "We have not run Lelu ourselves; behavior, coverage, and pricing above are from the project's own documentation, and the project is young, so interfaces may change. It is Linux and macOS only for the coding-agent hooks today, and Codex cannot be prompted — calls block instead. Shadow-mode results on your own workload are the evidence that matters; do not skip that step.",
+      "source_name": "Lelu on GitHub",
+      "source_url": "https://github.com/Lelu-ai/lelu"
+    },
+    {
+      "slug": "parents-tech-support-pointing-guide-opportunity",
+      "date": "2026-12-24",
+      "category": "Opportunities",
+      "kicker": "Opportunity · tech support for parents, hosted and on Windows",
+      "title": "Opportunity: Parents' Tech Support That Points at the Exact Button — Sold Finished, Not as a Kit",
+      "summary": "Verdict: the demand is proven and families already pay for it — $30 a month for human tech guides, $49 a month for scam-plus-support plans — but every option is business-hours help described over the phone, or a do-it-yourself tool that leaves API keys and setup to the family. The open slot is the finished version: install once on Windows, press one key, get pointed at the exact button with spoken steps, and alert the adult child only when a scam pattern appears.",
+      "hook": "Families pay $30–$49 a month for phone-described help. Sell the pointing version, finished.",
+      "takeaways": [
+        "Cyrano proves on-screen pointing works — built for the maker's 84-year-old dad — but it is bring-your-own API key, macOS/Ubuntu only, Windows still coming soon.",
+        "Human services validate willingness to pay: $30/month memberships and $49/month scam-plus-support plans, all limited to business hours.",
+        "Proposed pricing: $19/month per parent or $29/month family — under the human plans, sold as guidance, never scam-proofing."
+      ],
+      "image": "img/parents-tech-support-pointing-guide-opportunity.jpg",
+      "problem": "Adult children are the default help desk for their parents, and the failure mode is always the same phone call: a parent stuck on a screen they cannot describe, a child guessing at buttons they cannot see. 'Click the blue button' fails when there are three blue buttons. The stakes are no longer just frustration — the same screens carry scam texts, fake support pop-ups, and remote-access cons aimed precisely at this audience. Families will pay to offload this: human services sell memberships for exactly this job. But those services keep office hours, and the stuck-at-9pm problem does not.",
+      "solution": "The proof that a better shape works arrived this week. Cyrano, posted to Show HN on Dec 22 and built for the maker's 84-year-old father, shows a parent exactly which button to click and reads each step aloud; the parent makes the click themselves. It flags likely scams, and a trusted helper can join over an end-to-end encrypted connection to see the screen, talk, and point. But Cyrano is a kit, not a product: you supply your own OpenAI or Gemini API key, it runs on macOS and Ubuntu, and Windows is 'coming soon' — which excludes the machine most parents actually have, and asks the family to become the IT department for keys and installs.",
+      "benefit": "The gap is the finished, hosted version. Install once — on Windows first — and the parent presses one hotkey, asks in plain words ('how do I attach a photo?'), and a vision model highlights the next click and speaks it, one step at a time. Hard rules are the trust core: never ask for passwords or codes, stop-and-warn on remote-access and gift-card patterns, never click for them. The adult child gets a dashboard that stays silent except for scam alerts and a one-tap join-and-point. That is a product a family can gift, priced under the human plans it partially replaces, available at the hour the problem actually happens.",
+      "apply": "Build the smallest honest version: Windows overlay pointing plus spoken steps, hosted model access so no family manages an API key, scam-pattern stop-and-warn, and a family alert channel. Price it at a proposed $19 a month per parent or $29 a month for the family — deliberately under the $30 to $49 human plans, because the pitch is 'always there for the small stuff, human for the rest,' not replacement. Sell guidance, never scam-proofing: the moment marketing promises protection, liability and trust both break. Note Cyrano's AGPL-3.0 license — build your own pointing layer or comply with the license; do not fork-and-close.",
+      "stats": [
+        {
+          "value": "$30/mo",
+          "label": "The Smarter Service human tech-guide membership, weekdays 9–5"
+        },
+        {
+          "value": "$49/mo",
+          "label": "District Tech Group scam + tech support plan, business hours"
+        },
+        {
+          "value": "$98/hr",
+          "label": "Focus Session rate on top of the $30 membership"
+        },
+        {
+          "value": "$19/mo",
+          "label": "Proposed price per parent for the hosted pointing guide"
+        }
+      ],
+      "details": [
+        {
+          "heading": "The validation, from both directions",
+          "body": "Two independent signals say this market is real. From the builder side: Cyrano exists because one person built pointing guidance for his own 84-year-old dad, it worked, and he polished it into an open-source release — the classic 'scratch your own itch, discover everyone's itch' pattern. From the money side: The Smarter Service charges $30 a month or $300 a year per person for trained, background-checked human guides, weekdays 9 to 5, with longer Focus Sessions at $98 an hour. District Tech Group's senior plans run $29 a month for scam and fraud help, $49 a month with tech support added, also business hours. Families are not hypothetically willing to pay; they are paying, for a version constrained by staffing."
+        },
+        {
+          "heading": "Why pointing beats describing",
+          "body": "Phone support fails on reference: neither side can point. Screen-sharing fixes reference but creates dependence and privacy exposure — the helper drives, the parent watches and learns nothing, and full screen access is exactly what scams abuse. Pointing is the middle shape: the guide sees enough to indicate the next element, speaks the step, and the parent's own hand makes the click. That preserves agency, teaches by doing, and keeps the trust boundary bright — a product that never clicks and never asks for codes is structurally distinguishable from the cons it warns about. Cyrano's design choices (one button at a time, read aloud, flag scams, helper joins only by invitation) are the right template."
+        },
+        {
+          "heading": "Compared honestly: humans, kits, and the finished product",
+          "body": "Human guides win on judgment, warmth, and weird problems; they lose on hours and price per question. The open-source kit wins on cost and privacy control; it loses on setup, platform coverage, and key management — the exact burdens the target family cannot carry. The hosted pointing guide wins on availability and zero family IT; it loses on judgment, and must be honest that a vision model can point at the wrong button. The winning position is not 'replace the humans' but 'cover the 9pm small stuff and the scam moment, escalate the rest' — which is also why pricing under the human plans is a feature, not a discount."
+        },
+        {
+          "heading": "The trust design is the product",
+          "body": "Everything hard about this business is trust. Screen content is the most private data a person has; handling, retention, and model-provider choices must be explainable in one sentence to a skeptical adult child. Wrong-click liability needs the never-clicks, never-asks-for-codes rules to be architectural, not policy. Scam alerts must be rare and right, or families mute them. Support burden is real: the customer is two people, one of whom did not choose the product. The services already in this market publish their promises plainly — never ask for passwords, never take card numbers by phone — and a software entrant should match that plainness in product behavior, not just marketing."
+        },
+        {
+          "heading": "A phased path",
+          "body": "Phase 0: Windows pointing overlay with spoken steps for the ten most common parent tasks, hosted model, no dashboard — prove parents complete tasks unaided. Phase 1: scam-pattern stop-and-warn plus family alerts, the feature that justifies the subscription between questions. Phase 2: one-tap helper join-and-point and the family plan. Each phase has a kill criterion: if parents will not press the hotkey, if alerts cry wolf, if support contacts per family exceed the subscription margin. The technology is the easy part; the phases are ordered by trust earned."
+        }
+      ],
+      "checklist": [
+        "Interview five adult children who are their parents' help desk; log the last three stuck moments each.",
+        "Prototype Windows pointing + spoken steps for ten common tasks; test with real parents, not peers.",
+        "Hard-code the trust rules: never clicks, never asks for passwords or codes, stop-and-warn on scam patterns.",
+        "Price-test proposed $19/month per parent against the $30–$49 human plans with a giftable signup.",
+        "Decide screen-data handling and say it in one plain sentence before writing marketing copy."
+      ],
+      "caveats": "Cyrano's details come from launch coverage of its README; we have not run it. Human-service prices are from the providers' own pages and may change. The $19/$29 pricing is our proposal, not market data, and no one has yet proven parents will use a hotkey guide unprompted or that scam alerts stay accurate enough to keep. Trust, privacy, and support burden — not model quality — decide viability.",
+      "source_name": "Substratics Intake — Cyrano coverage",
+      "source_url": "https://substratics.com/intake/2026-12-23/"
+    },
+    {
       "slug": "openrouter-canary-verified-zdr",
       "date": "2026-12-24",
       "category": "Tools",
@@ -12390,5 +12597,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-24T08:22:00-06:00"
+  "generated_at": "2026-12-24"
 }
