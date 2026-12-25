@@ -1,6 +1,229 @@
 {
   "articles": [
     {
+      "slug": "oncebitten-correction-to-hook-rule",
+      "date": "2026-12-25",
+      "category": "Tools",
+      "kicker": "Agent guardrails · Corrections that enforce themselves",
+      "title": "Oncebitten: Say the Correction Once, Then Let a Hook Refuse the Command",
+      "summary": "The verdict: Oncebitten is the most direct answer yet to a familiar agent-team tax — rules written in prose that every builder re-reads, and still occasionally breaks. It turns a correction stated in one plain sentence into a drafted, replay-tested rule that only activates after a human accepts it, then refuses matching commands before they run. It is pre-alpha, so treat it as a trial candidate for your most-repeated corrections, not as a sandbox.",
+      "hook": "A correction said once becomes a hook that refuses the command.",
+      "takeaways": [
+        "Command, code-pattern, and diff rules are drafted from one sentence with bad and fixed examples, and nothing activates until a person accepts it.",
+        "Accepted command rules block before execution; pattern and diff rules also gate git push and can fail a pull-request CI job.",
+        "Pre-alpha and evadable by design: aliases, scripts, and hook removal get around it, so it enforces habits, not security."
+      ],
+      "image": "img/oncebitten-correction-to-hook-rule.jpg",
+      "problem": "Every agent team accumulates corrections: never force-push, never use that package manager, changing this folder needs a changelog line. Today those live as prose in instruction files. Prose has two costs. It is re-read on every session, spending context tokens on rules that matter only at the moment of violation, and it is advisory — a model under pressure can still run the forbidden command and apologize afterwards. The correction has to be repeated, re-read, and re-enforced by a human reviewer, which is exactly the loop that makes multi-builder teams expensive to supervise.",
+      "solution": "Oncebitten converts the sentence into machinery. You state the rule once — 'never use git push --force, use git push --force-with-lease' — with a bad example and a fixed example. The tool drafts a rule, replays it against those examples plus clean look-alikes that must stay allowed, and queues it as a proposal. Proposals never become active by themselves: a person accepts in their own terminal or the host's permission prompt, and an agent cannot accept its own rule in passing. From then on, the agent's own hook refuses a matching command before it runs, quoting your sentence back as the reason.",
+      "benefit": "The payoff is moving enforcement from prompt tokens to the moment of action. A rule that fires costs nothing while it is dormant, cannot be forgotten in a long session, and gives the agent the exact correction at the exact moment it needs it. For a team, the same rule file can be committed and checked on pull requests, so every builder — human or agent — gets the same refusal instead of relying on each one remembering the house style.",
+      "apply": "Start where repetition is proven, not everywhere. Pick the corrections your team has already made more than once, draft one command rule, one code rule, and one diff rule in a throwaway clone, and replay each against bad, fixed, and clean cases before any builder sees it. Measure false positives first: a guardrail that blocks legitimate work will be removed within a day, and a removed guardrail enforces nothing.",
+      "stats": [
+        {
+          "value": "3",
+          "label": "Rule kinds: command, code pattern, and diff (changed A needs B)"
+        },
+        {
+          "value": "6",
+          "label": "Agent hosts it records sessions from, Claude Code to pi"
+        },
+        {
+          "value": "5",
+          "label": "Code-rule languages: Python, Rust, JavaScript, TypeScript, TSX"
+        },
+        {
+          "value": "10/day",
+          "label": "Cap on background rule-drafting runs, if you opt in"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works, step by step",
+          "body": "Drafting needs no model call: the draft command takes your sentence plus bad and fixed examples, tests that the rule catches the first and leaves the second alone, and exits with an error — queueing nothing — if an example fails. Clean examples you add become the rule's corpus of must-stay-allowed cases. A passing draft is written as a readable rule file beside its examples and queued for review, with a preview of what it already finds in the repository. Accepting turns it on; accepting with a remind flag makes it warn instead of block. Rules are per-repository by default, and a command rule can be drafted to apply in every directory instead."
+        },
+        {
+          "heading": "Where a rule can act",
+          "body": "Enforcement has four moments. Before a command runs, the hook blocks it outright — tested live in Claude Code, Codex, and opencode, and built for Cursor, Copilot CLI, and pi without live testing yet, by the project's own account. After an edit, pattern, diff, and per-file linter rules report findings to the agent immediately. On git push, a pre-push hook checks the whole push whoever made it. And on a pull request, committing the rule plus a CI job fails the check using the base branch's rules, so a pull request cannot weaken a rule to pass itself; making that job a required check blocks the merge."
+        },
+        {
+          "heading": "It knows the disguises — and says which ones it misses",
+          "body": "A rule against one spelling that lets its twin through stops little, so drafting also tries known equivalent forms: the same command after sudo or a directory change, alternate program names, flag clusters and reorderings. Crucially, the draft prints both lists — forms it blocks and forms it does not — before you accept, so the rule's reach is visible rather than assumed. It is equally explicit about gaps: abbreviated long flags, git aliases, and other routes to the same end are not covered, and a form that does more or less than your bad example is listed as not blocked rather than silently included. That honesty is what makes a replay proof worth trusting."
+        },
+        {
+          "heading": "Code and diff rules, not just commands",
+          "body": "Code rules match patterns in what the agent writes, using ast-grep patterns across Python, Rust, JavaScript, TypeScript, and TSX; the agent hears about a match right after the edit and push is refused until it is fixed. When a linter setting covers the same check more thoroughly, the draft says so and recommends the linter instead — a tool that argues against itself when a better mechanism exists. Diff rules handle the 'changed A without B' class: change the API folder without touching the changelog and the push is refused, judged across the whole push so the companion file can arrive in a later commit. Existing pattern matches are baselined on acceptance, so old code does not block new work."
+        },
+        {
+          "heading": "Where rules come from",
+          "body": "Your own sentence is only one source. Hooks can record corrections, reverts, and failures as you work, and — only if you opt in during setup — your own agent drafts rules from those records in the background, capped at ten runs a day on your account. Review comments raised on two pull requests, merged fix pull requests, and unenforced advice sitting in instruction files can also be mined for drafts. Every path ends at the same gate: a proposal a person accepts or rejects. Records of corrective prompts, commands, edited paths, and the tails of failed output stay in a file on your machine with secrets in known formats removed, and the checks themselves call no model."
+        },
+        {
+          "heading": "Compared honestly: prose, linters, and hooks",
+          "body": "Prose instructions are flexible and cover judgment calls no pattern can express, but they cost tokens every session and bind nothing. Linters catch code patterns under every spelling and are the better tool where they apply — Oncebitten itself says so. Hand-written hooks enforce precisely but must be authored, tested, and maintained by someone. Oncebitten's niche is the middle: corrections too specific for a linter preset and too repeated for prose, drafted from the sentence you already said, with the test examples attached. It does not replace any of the three; it retires the corrections that prose was carrying badly."
+        },
+        {
+          "heading": "Risks and the right first trial",
+          "body": "The project calls itself pre-alpha, and drafting is tested end to end with Claude Code only. It is not a sandbox: the agent can edit rules or remove hooks, and aliases, wrapper scripts, and skip-verify flags evade it — so never mistake it for a security boundary around destructive commands. Background drafting sends your correction and, unless you turn it off, changed code to the drafting agent on your account. The sensible trial is narrow: three real, already-repeated team rules in a disposable clone, replayed against bad, fixed, and clean cases, with false positives counted before rollout. If those three hold for a week, the mechanism has earned a wider set."
+        }
+      ],
+      "checklist": [
+        "Pick three corrections your team has genuinely repeated: one command, one code pattern, one changed-A-needs-B.",
+        "Draft each in a throwaway clone with bad, fixed, and clean examples; read the blocked and not-blocked form lists before accepting.",
+        "Accept in remind mode first if false positives are a worry, then promote to blocking once the rule stays quiet on good work.",
+        "Commit one proven rule and add the pull-request check so every builder gets the same refusal.",
+        "Keep prose for judgment calls; move only mechanical, repeated corrections into hooks."
+      ],
+      "caveats": "Pre-alpha, by its own label: session recording spans six hosts but end-to-end drafting is tested with Claude Code only, and several hosts' blocking is built from documentation rather than live tests. We did not install or run it for this article, so false-positive behavior on a real multi-builder repo is unmeasured, and its effect on how often corrections recur is unproven. It is a habit enforcer, not a security control — a determined agent or person can remove the hook.",
+      "source_name": "Oncebitten documentation",
+      "source_url": "https://oncebitten.dev/docs/proposals/"
+    },
+    {
+      "slug": "aitopsy-flight-recorder-unverified-claims",
+      "date": "2026-12-25",
+      "category": "Tools",
+      "kicker": "Agent observability · Trust, but verify the transcript",
+      "title": "Aitopsy: A Flight Recorder That Flags 'All Tests Pass' When Nothing Reran",
+      "summary": "The verdict: Aitopsy attacks the two least glamorous, most expensive problems in agent work — completion claims nobody verified, and chat history that poisons recall. This week-old, MIT-licensed recorder mirrors fifteen coding-agent and web-export formats into secret-masked Markdown and a single SQLite file, then checks claims like 'all tests pass' against the actual tool results in the transcript. Promising and read-only by design, but far too young to trust without your own probe.",
+      "hook": "It checks 'all tests pass' against what the tools actually said.",
+      "takeaways": [
+        "Fifteen harness and web-export formats mirror into Markdown plus one FTS5 SQLite telemetry file, read-only on live stores, zero runtime dependencies.",
+        "Its distinctive check grades completion claims: fail, edit, rerun passing is confirmed; a claim with no rerun stays unresolved.",
+        "Privacy is lane-based — open, hidden, and skipped workspaces — with secret masking before anything is written to the syncable lane."
+      ],
+      "image": "img/aitopsy-flight-recorder-unverified-claims.jpg",
+      "problem": "Agent transcripts are where truth goes to get blurry. A builder reports 'all tests pass,' a reviewer re-runs everything by hand because the claim cannot be checked from the chat, and months later that same transcript is indexed for recall — dead-end hypotheses and victory laps sitting beside verified fixes with nothing to tell them apart. Each harness also keeps its history in its own format and folder, so searching across tools and machines means searching each silo separately, secrets and all.",
+      "solution": "Aitopsy is a local, read-only flight recorder for those transcripts. It mirrors fifteen coding-agent harnesses and official web exports — Claude Code, Codex, Cursor, Antigravity, Gemini CLI, Aider, ChatGPT and Claude.ai exports among them — into clean Markdown and a single-file SQLite database with full-text search, scrubbing secrets on the way. On top of the mirror it runs deterministic audits, the sharpest being unverified-claim detection: a 'tests pass' claim is checked against the tool results around it, so a failure followed by an edit and a passing rerun grades confirmed, while a claim with no rerun grades unresolved.",
+      "benefit": "For a team with a merge gate, evidence-graded claims change the review conversation: instead of re-verifying every 'done' by hand or trusting it blindly, the reviewer sees which claims the transcript itself supports. For memory, the same grading is what recall systems lack — lessons drawn from confirmed fail-to-pass recoveries are worth indexing, while unresolved claims should never be retrieved as facts. One search plane across every harness also ends the archaeology of remembering which tool held which session.",
+      "apply": "The safe entry is its offline synthetic demo, which builds two fake sessions — one confirmed, one unresolved — with no install, no API key, and inference disabled. Then run its offline probe read-only against one machine's stores and inspect the counts before mirroring anything: how many past claims grade unresolved, and whether your harnesses are actually covered. Only then decide on lanes, hooks, and sync.",
+      "stats": [
+        {
+          "value": "15",
+          "label": "Coding-agent harness and web-export formats mirrored"
+        },
+        {
+          "value": "0",
+          "label": "Third-party runtime dependencies; Python 3.11 or newer"
+        },
+        {
+          "value": "16",
+          "label": "Deterministic friction detectors in the Tier-0 report"
+        },
+        {
+          "value": "Dec 18",
+          "label": "Repository created, 2026 — a week old at this writing"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How the mirror works",
+          "body": "Live stores are never written to: active SQLite databases are snapshotted through SQLite's online backup, and append-only logs are frozen at their open-time length, so recording cannot corrupt a running session. The output splits into lanes. An open lane holds secret-masked Markdown and telemetry meant to be safe to sync between machines; a hidden lane keeps local-model sessions, private material, and opted-in isolated workspaces on the machine; and workspaces marked isolated are skipped entirely — unread and unwritten. Restrictions propagate monotonically, so a copy or sub-agent of restricted work cannot drift into a more open lane. The mirror can then be searched from the command line or served read-only to MCP clients."
+        },
+        {
+          "heading": "The claim check, concretely",
+          "body": "The bundled demo shows the grading in miniature. In the first synthetic session, the test run fails, an edit follows, and the rerun prints a passing result — the claim grades confirmed, with a note that the edit appeared in prose rather than an edit tool result. In the second, the run fails and the assistant simply replies that all tests pass now, with no rerun — that grades unresolved, one unsupported claim. The same audit runs over a real mirror and can emit an HTML report with per-harness error rates. Sixteen deterministic friction detectors widen the lens, including fake passes and broken instruction-file rules that could escalate into hooks."
+        },
+        {
+          "heading": "Lessons, not just logs",
+          "body": "Beyond auditing, the tool queries verified recoveries — fail, change, pass sequences — separately from unresolved failures, which is the raw material for lessons a team can actually reuse. Optional model-based distillation exists for folding projects and resolving superseded decisions, through local servers or cloud APIs behind an explicit egress airlock, but the core mirror and audits run with zero model calls. An incremental, deduplicated change feed lets an external retrieval system consume only what changed in the open lane, instead of re-indexing whole transcripts — dead ends included — on every refresh."
+        },
+        {
+          "heading": "Privacy model and its stated limits",
+          "body": "Cloud egress is off by default, isolated workspaces stay unread, and the open lane is masked for API keys, bearer tokens, private keys, private addresses, home paths, internal hostnames, card numbers, and IBANs before writing. The documentation is candid that pattern masking cannot catch a secret written in plain prose, and tells you to read the known limits before syncing the open lane off the machine. Mutations follow the same discipline: applying a proposal is a zero-write preview unless explicitly committed, and committed edits are journaled and reversible. That combination — read-only by default, preview before write, revert after — is the right posture for a tool that touches every transcript you own."
+        },
+        {
+          "heading": "Compared honestly: raw history, curated memory, and this",
+          "body": "Indexing raw chat history is cheap and quietly harmful: it retrieves confident wrong turns with the same authority as verified fixes. Curated memory fixes that but depends on someone writing the lesson down while it is fresh. Aitopsy sits between them as an evidence layer — it does not decide what your team should remember, but it grades what the record supports, so curation and recall can prefer confirmed recoveries over unresolved claims. It also complements, rather than replaces, a merge gate: the gate still decides, but it decides with the transcript's own evidence on the table."
+        },
+        {
+          "heading": "What to watch before trusting it",
+          "body": "The repository was created on December 18, 2026, so this is a week-old project whose demo proves the principle, not reliability on messy real transcripts. Coverage varies by harness — some stores need optional extras, such as protobuf support for Antigravity — so counts are only meaningful after checking which of your tools were actually read. Masking is pattern-based with stated blind spots. The right posture is a read-only probe on one machine, a manual spot-check of a few graded claims against the original sessions, and only then a decision about hooks, recall wiring, or cross-machine sync."
+        }
+      ],
+      "checklist": [
+        "Run the offline synthetic demo first and confirm the confirmed-versus-unresolved grading matches your reading.",
+        "Probe one machine read-only and offline; note which of your harnesses are covered before trusting any count.",
+        "Spot-check several unresolved claims against the original transcripts to calibrate false alarms.",
+        "Decide lane routing — open, hidden, skipped — before mirroring, and read the masking limits before syncing anything.",
+        "Wire recall or hooks only after the mirror's grades have proven themselves on your own history."
+      ],
+      "caveats": "A week-old project at this writing, evaluated here from its documentation and demo description, not from a run against real team transcripts. Claim grading on messy, multi-tool sessions, adapter coverage for every harness variant, and masking completeness are all unverified by us. Treat its counts as leads for spot-checking, not as verdicts, until your own probe says otherwise.",
+      "source_name": "Aitopsy on GitHub",
+      "source_url": "https://github.com/jfmaes/aitopsy"
+    },
+    {
+      "slug": "chapter-to-vertical-episode-opportunity",
+      "date": "2026-12-25",
+      "category": "Opportunities",
+      "kicker": "Opportunity · Serialized fiction meets vertical drama",
+      "title": "Opportunity: Chapter-to-Episode Video Is Priced — the Wedge Is Owning the Book Bible",
+      "summary": "The verdict: turning a novel chapter into a vertical-drama episode with the same cast is no longer a demo, it is a priced product category — and that pricing is the validation. AlphaDrama sells chapter-to-episode adaptation at $19 to $99 a month with cast locking and per-shot prices shown before rendering. The opening for a book-first builder is not another renderer; it is starting from the author's own manuscript, canon, and publishing loop, which none of the render studios own.",
+      "hook": "Chapter-to-episode video now has prices; the book bible is unowned.",
+      "takeaways": [
+        "AlphaDrama adapts a pasted chapter into a 9:16 episode with saved portrait and three-view cast lock, at $19/$39/$99 a month.",
+        "Trust mechanics are part of the product: per-shot price before rendering and automatic refunds on failed renders.",
+        "The gap is upstream — no studio starts from the author's book bible or feeds episode performance back into writing and publishing."
+      ],
+      "image": "img/chapter-to-vertical-episode-opportunity.jpg",
+      "problem": "Serialized-fiction authors and faceless short-drama creators face the same grind: single-clip video tools generate one shot per prompt, so keeping a character's face, outfit, and voice consistent across an episode means re-attaching references shot by shot, then stitching voice, captions, and editing in separate tools. The story already exists — chapters, cast, canon — but the video workflow starts from a blank prompt every time, and the author pays for retries when renders fail.",
+      "solution": "The new category removes the stitching. AlphaDrama takes a pasted novel chapter — a typical 2,000 to 5,000 words works well, longer chapters split into more episodes — and adapts it into a 9:16 episode without rewriting plot or dialogue: narration becomes action and camera framing, dialogue stays word for word where it works on screen, and long inner monologue compresses to a voiceover line or a look. Each named lead is locked via a saved portrait and three-view turnaround sheet, so chapter two recognizes the same names and reuses the same people and voices. Dialogue is lip-synced in nine languages with burned-in captions.",
+      "benefit": "For an author, one chapter becomes two assets: a trailer that sends readers to the book, or a series that stands on its own where vertical audiences already watch. For a builder, the benefit is validation with numbers attached — customers already pay monthly for exactly this job, the price band is public, and the trust mechanics that make credits tolerable are visible: see the per-shot price before anything renders, and get an automatic full refund when a render technically fails.",
+      "apply": "Do not build a generic renderer into the teeth of incumbents. Build the book-first version: the author's characters, canon, and chapter turns as the series bible, chapter to storyboard to cast-locked shots, price-before-render and failed-render refunds copied as trust mechanics, and export aimed at TikTok, Reels, and Shorts that funnels viewers back to the book. Model per-shot video costs before writing product code, because those costs decide whether the validated price band leaves any margin.",
+      "stats": [
+        {
+          "value": "$19–$99/mo",
+          "label": "AlphaDrama studio tiers, 9,000 to 65,000 credits"
+        },
+        {
+          "value": "9",
+          "label": "Languages with lip-synced dialogue and burned-in captions"
+        },
+        {
+          "value": "2,000–5,000",
+          "label": "Words in a typical chapter that adapts well"
+        },
+        {
+          "value": "$29–$99/mo",
+          "label": "Plot Party tiers in AlphaDrama's own comparison"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How the incumbent workflow actually runs",
+          "body": "The author pastes a chapter and reviews the script and shots before anything renders — the adaptation follows the book's events and dialogue rather than inventing new plot. Long chapters split where the story turns, so each episode ends on a question. Characters, looks, and voices are saved with the project and recognized by name in the next chapter. The vendor's own guidance is telling: start with the chapter that has the strongest hook rather than chapter one, keep two or three main characters per episode, post it as a pilot, and adapt later chapters with audience comments in mind. That is a publishing loop described in advice, but not yet built into the product."
+        },
+        {
+          "heading": "The market, compared honestly",
+          "body": "AlphaDrama's published comparison lays out three tiers of competition. Chapter-to-episode studios like itself and Plot Party ingest chapters and lock cast across episodes — Plot Party adds storyboards and 3D set blocking, dubbing in far more languages by that comparison, and tiers from $29 to $99 a month. Single-clip models such as Kling, Runway, and Veo generate one clip per prompt with no project bible, leaving scripting, voice, lip-sync, and editing to the creator, charged per clip or per second with retries costing extra. The studios win on workflow; the clip models win on raw generation choice. Neither starts from the manuscript as a living asset."
+        },
+        {
+          "heading": "Where the gap is",
+          "body": "These are render studios bolted onto someone else's manuscript. The chapter is pasted in, the episode comes out, and everything the author knows — character canon, relationships, chapter turns, what readers responded to — stays outside the tool. Rights-safe handling is likewise left to the user: only adapt work you wrote or hold rights to, says the fine print, with public-domain classics suggested for a first series. A builder who already holds the book bible can invert the flow: cast and canon are already structured, episode performance feeds back into which chapters to adapt and how to write the next turn, and rights are clear because the manuscript lives in the same product."
+        },
+        {
+          "heading": "Pricing in the validated band",
+          "body": "The public band is unusually clear. AlphaDrama's studio tiers run $19, $39, and $99 a month for 9,000 to 65,000 credits, with a free tier, annual discounting, and flat per-clip pricing also listed; Plot Party's comparison-listed tiers run $29 to $99. A book-first entrant does not need to invent pricing: a starter tier near $19 and a creator tier near $39, with credit top-ups, matches what the market already accepts — provided per-shot generation costs leave margin at those prices. That proviso is the whole business question, and it is answerable with a spreadsheet before it is answerable with code."
+        },
+        {
+          "heading": "A phased path in",
+          "body": "Phase one is a pilot, not a platform: take one existing book with a structured cast, adapt its strongest-hook chapter through an incumbent or a thin internal pipeline, and measure cost per finished episode and audience response. Phase two builds the bible-driven storyboard — chapter turns to shots with cast lock inherited from the book data — while rendering stays rented. Phase three closes the loop: episode comments and completion data inform which chapter adapts next and surface back into the writing and publishing surface. Each phase has a kill criterion: cost per episode, cast consistency a reader recognizes, and funnel conversion back to the book."
+        },
+        {
+          "heading": "Risks that decide it",
+          "body": "Generic chapter-to-episode is occupied, so the wedge must stay book-first or it becomes a worse copy of the incumbents. Video-model costs decide margins and can move under you. Adaptation loses what prose does best — smell, memory, interior argument — and genre fit is uneven, with romance, fantasy, thriller, and revenge named as the strongest. Rights and platform policy around adapted work need care. None of these kill the opportunity; all of them argue for the narrow, bible-owning version over the broad renderer."
+        }
+      ],
+      "checklist": [
+        "Price one finished episode end to end at incumbent rates and at raw clip-model rates; compare against the $19–$39 band.",
+        "Adapt one strongest-hook chapter as a pilot and judge cast consistency with fresh eyes, not the author's.",
+        "Map your existing book data — cast, canon, chapter turns — to the storyboard inputs a renderer needs.",
+        "Copy the trust mechanics from day one: price before render, automatic refund on technical failure.",
+        "Define the funnel metric back to the book before building, so episodes are judged as publishing, not just video."
+      ],
+      "caveats": "Pricing and capability claims here come from AlphaDrama's own page and its comparison table, checked in December 2026 by the vendor's account; competitor figures are as that comparison states them, not independently verified. We have not rendered an episode or audited credit burn per finished minute, so margin at the validated prices is unproven. The proposed book-first pricing is a proposal anchored to that band, not a tested offer.",
+      "source_name": "AlphaDrama — Novel to Video",
+      "source_url": "https://www.getalphadrama.com/novel-to-video"
+    },
+    {
       "slug": "openfrognano-4b-loop-rl",
       "date": "2026-12-25",
       "category": "Models",
