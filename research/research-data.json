@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "mobaide-phone-steer-coding-agents",
+      "date": "2026-12-26",
+      "category": "Tools",
+      "kicker": "Free, Apache-2.0, and young: a phone remote for the coding agents already on your computer — worth studying, not yet worth trusting with your main machine.",
+      "title": "Mobaide: Steer Claude Code or Codex From Your Phone, No VPN or SSH",
+      "summary": "The verdict: Mobaide is the clearest working sketch yet of phone-first agent control — start, watch and approve Claude Code, Codex, Antigravity, OpenCode, Copilot, Cursor, Junie or Pi on your own Windows, macOS or Linux machine from a phone chat, with one card per tool call, readable diffs and approval buttons. Each computer dials out to a relay, so there is no public IP, port forwarding, VPN or SSH to set up, and QR-paired sessions are end-to-end encrypted so the relay cannot read them. It is free and Apache-2.0, but also tiny and unaudited, with real relay-readable exceptions — trial it on a spare machine, not your main one.",
+      "hook": "Your coding agent lives on your desk. Mobaide puts its approval buttons in your pocket.",
+      "takeaways": [
+        "Eight named coding agents plus any shell command, driven from a phone chat with diff cards and approval buttons — no VPN, SSH or port forwarding.",
+        "QR-paired traffic is Noise-protocol end-to-end encrypted; typed-code pairing, alerts, localhost preview and cloud voice are relay-readable exceptions.",
+        "Free and Apache-2.0 but young and unaudited, and it installs a resident auto-updating service — trial on a throwaway machine first."
+      ],
+      "image": "img/mobaide-phone-steer-coding-agents.jpg",
+      "problem": "Coding agents run where the code is: a desk PC, a home server, a cloud VM. The human who must approve their risky steps is usually somewhere else, holding a phone. The usual bridges — SSH into a terminal, a VPN into the home network, a chat bot relaying text — either render badly at phone width, demand network plumbing most people never finish, or flatten a diff into unreadable plain text. So agents idle at permission prompts while their owner is away from the keyboard, or owners loosen approvals just to keep work moving.",
+      "solution": "Mobaide installs a small agent on each computer you want to reach. That agent dials out to Mobaide's relay, which is why it works behind any router, NAT or firewall with no public IP or forwarded ports. You pair a phone by scanning a QR code, pick a workspace, and start a session: supported agents open as a native chat with Markdown answers, one card per tool call with its diff, approval buttons, questions and plan progress, while anything else gets a real two-way terminal. Sessions can run side by side, each optionally in its own Git worktree, and Git itself — diff, stage, commit, push, rebase — is operable from the phone using the machine's existing credentials.",
+      "benefit": "The benefit is not remote access in the abstract; it is approval at the moment of need, in a form a phone can actually show. A diff card you can read at phone width, a notification when a session needs permission, and a localhost preview that opens the dev server page on your phone turn dead waiting time into a thirty-second decision. Because Mobaide launches the CLIs you already have signed in and does not resell or proxy any model provider, your existing subscriptions and settings carry over unchanged.",
+      "apply": "Treat it as a reference implementation and a contained trial, in that order. Install it only on a spare machine or VM with a throwaway clone and one non-privileged agent CLI. Pair by QR, turn on Encrypted devices only, then run one real task end to end and judge the three things that decide whether this pattern works: are approval cards clear, are diffs readable at your phone's width, and does a dropped connection replay cleanly? Even if you never adopt it, its relay and card design are worth stealing for any phone-first agent GUI.",
+      "stats": [
+        {
+          "value": "8",
+          "label": "named coding agents supported, plus any shell command"
+        },
+        {
+          "value": "0",
+          "label": "ports to forward — the computer dials out to the relay"
+        },
+        {
+          "value": "28 / 25",
+          "label": "voice-input languages, cloud vs on-computer transcription"
+        },
+        {
+          "value": "Free",
+          "label": "Apache-2.0; your own CLI subscriptions still apply"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works: dial-out relay, encrypted channel",
+          "body": "The agent on your computer opens an outbound connection to the relay; your phone or browser connects to the same relay, and it routes between them in memory. When you pair with the QR code or printed link, traffic is end-to-end encrypted with the Noise protocol (Noise_IK_25519_AESGCM_SHA256), private keys staying on the device and the computer, so the relay moves data it cannot read or change. Session traffic is not written to the relay's database, logs or backups; what it does store is what must sync — account, paired devices, prompt templates and shortcuts."
+        },
+        {
+          "heading": "The exceptions are the important part",
+          "body": "Four things are not end-to-end encrypted, only TLS-protected, meaning the relay can read them: devices paired with a typed code instead of QR (the app marks these Not encrypted, and Encrypted devices only refuses them), alert session titles and workspace names unless that setting is on, localhost preview pages, and Mobaide Cloud voice recordings. In a browser there is a deeper caveat: the encryption code itself is served by Mobaide, so a compromised server could ship bad code — the project itself says to use the Android or iPhone app if you do not want that trust."
+        },
+        {
+          "heading": "Chat cards and a real terminal, both",
+          "body": "Supported agents run over the Agent Client Protocol and render as chat: Markdown, tool-call cards with diffs, approval buttons, mode and model chips. Mobaide can also continue a session you started in a terminal on the computer. For everything else there is a full two-way PTY, so terminal interfaces behave — arrow keys, Ctrl-C, plan mode, approval prompts — with a rolling buffer that replays recent output after a dropped connection. That pairing matters: cards for judgment, terminal for escape hatches."
+        },
+        {
+          "heading": "Voice, worktrees and localhost preview",
+          "body": "Dictation is opt-in per computer and never auto-sent: you read and edit the transcript first. Cloud transcription covers 28 languages with audio not kept and text kept up to 14 days for abuse prevention; on-computer transcription uses an open Parakeet model in 25 languages, about a 0.7 GB download and roughly 700 MB of memory while active. Sessions can start in their own Git worktree so parallel runs do not collide, and tapping a localhost link in chat opens that dev-server page on your phone with hot reload, for your account only."
+        },
+        {
+          "heading": "Compared honestly: VPN, SSH, chat bots",
+          "body": "A VPN plus SSH gives you full control and no third-party relay, but a terminal at phone width is where diffs go to die, and the setup is yours to maintain. Chat-bot relays are easy to reach but flatten approvals into text and usually cannot show a real diff. Mobaide's trade is the opposite: a purpose-built phone UI and zero network setup, in exchange for trusting a young project's relay design and a resident service on your machine. For a spare box that trade is cheap; for your main workstation it deserves the audit the project has not had yet."
+        },
+        {
+          "heading": "The resident-service question",
+          "body": "Setup is once: the agent installs as an OS service, restarts itself if it dies, and updates itself from signed releases. That is exactly what makes it feel magical — your machines are simply there when you open the app — and exactly what should slow you down. A self-updating service that can launch shells and agents with your credentials is a high-value target, and its security claims are the author's own, unaudited. Signed releases help; they do not replace independent review."
+        }
+      ],
+      "checklist": [
+        "Install on a spare machine or VM only, with a throwaway clone and one non-privileged agent CLI signed in.",
+        "Pair by QR code, then turn on Encrypted devices only before running anything real.",
+        "Run one task end to end and check approval cards, diff readability at your phone width, and reconnect replay.",
+        "Decide voice deliberately: on-computer transcription if prompts are sensitive, cloud only if the trade is worth it.",
+        "Write down what you would steal — relay shape, card design, exception list — before deciding on any wider rollout."
+      ],
+      "caveats": "We did not install or test Mobaide; everything here is from its own documentation. The encryption design is described in unusual detail, including its exceptions, but no independent audit is cited, the project is young with no releases yet at research time, and claims about relay handling of session traffic are the operator's own. Whether approval cards stay readable on genuinely large diffs, and how the service behaves across sleep and network changes, remain untested by us.",
+      "source_name": "Mobaide on GitHub",
+      "source_url": "https://github.com/syrax90/mobaide"
+    },
+    {
+      "slug": "neutrino-2-4-8gb-reasoning-model",
+      "date": "2026-12-26",
+      "category": "Models",
+      "kicker": "A 26.4B reasoning model squeezed to 4.80 GB, vendor-reported at 98.8% of the official accuracy — promising local executor, unreplicated numbers.",
+      "title": "Neutrino-2: A 26.4B Reasoning Model in 4.80 GB, Claiming 102 Tokens a Second on a Fanless Laptop",
+      "summary": "The verdict: if Fermion Research's own numbers hold, Neutrino-2 changes what fits locally — a 26.4-billion-parameter looped reasoning model, derived from Thinking Machines Lab's Inkling-2-Mini, compressed to 4.80 GB from the official 19.53 GB release while keeping a reported 98.8% of its accuracy across nine benchmarks. Fermion claims 102.1 tokens per second on a fanless 16 GB M5 MacBook Air and a full 131K context in 6.3 GB of RAM. That is reasoning-class local inference beside your other tools instead of instead of them — but every figure is the vendor's, the runtime is a compiled binary, and the licence has a revenue ceiling.",
+      "hook": "A reasoning model that fits beside your stack, not instead of it — if the vendor's numbers hold.",
+      "takeaways": [
+        "4.80 GB versus 19.53 GB official (52.14 GB in 16-bit): a reported 98.8% accuracy retention, 86.97% vs 88.01% across nine benchmarks and 11,689 prompts.",
+        "Claimed 102.1 tok/s on a fanless 16 GB MacBook Air with a 131 MB speculative head; 131K context in 6.3 GB RAM with Fermion-KV.",
+        "Free only under $1M revenue and $1M funding, compiled-binary runtime, all results unreplicated — benchmark it on your own prompts before routing anything to it."
+      ],
+      "image": "img/neutrino-2-4-8gb-reasoning-model.jpg",
+      "problem": "Local models force a trade: small enough to run beside your editor, search index and databases usually means too weak for reasoning and tool use, while a model strong enough to trust wants most of a 16 GB machine to itself. The official Inkling-2-Mini release is 19.53 GB before its context cache, which on a typical laptop is not a component, it is the whole budget. So teams either pay cloud prices for every classification and triage call, or accept a local model they would not trust with real work.",
+      "solution": "Neutrino-2 is Fermion Research's compression of that 26.4B looped model down to 4.80 GB — 4.07 times smaller than the official release, 10.87 times smaller than the 52.14 GB 16-bit weights. It ships through a pip package: install fermion-research, then chat locally or start an OpenAI-compatible server on your own machine, on Apple silicon or an NVIDIA GPU with 6 GB or more of memory. A separate 131 MB speculative decoding head, checked token by token by the main model, is where much of the claimed speed comes from, and a compressed KV cache (Fermion-KV) is what makes the long context fit.",
+      "benefit": "At 4.80 GB with a 131K context in a claimed 6.3 GB of total RAM, this class of model stops competing with the rest of a local stack and starts sitting beside it. That is the shape a hybrid agent system wants: a cloud model plans and reviews, a local model executes, classifies and triages without per-call cost or quota anxiety. The reported tool-calling result matters here too — on BFCL single-turn, Neutrino-2 is claimed ahead of the official release, 78.06% to 76.13% — because an executor that mangles tool calls is worse than a slower one that does not.",
+      "apply": "Do not route on benchmarks; route on your own prompts. On a machine with a suitable NVIDIA GPU or Apple silicon, run a fixed set of representative tasks — triage, a code edit, a tool call, long-context recall — against your current local model, and measure accuracy, tokens per second, memory, and malformed-tool-call rate. Ten honest prompts tell you more than nine vendor benchmarks. If it wins, its first job should be quota-free classification and triage, where a wrong answer is cheap, before anything user-facing.",
+      "stats": [
+        {
+          "value": "4.80 GB",
+          "label": "compressed size, vs 19.53 GB official release"
+        },
+        {
+          "value": "98.8%",
+          "label": "vendor-reported accuracy retention, 86.97% vs 88.01%"
+        },
+        {
+          "value": "102.1 tok/s",
+          "label": "claimed on a fanless 16 GB M5 MacBook Air, with speculative head"
+        },
+        {
+          "value": "131K",
+          "label": "context tokens in a claimed 6.3 GB RAM with Fermion-KV"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Where the accuracy went",
+          "body": "Fermion ran both models on the same nine benchmarks: 11,689 prompts, a 30,000-token thinking budget, sandboxed code execution. Neutrino-2 ties MATH-500 at 98.40%, and is ahead on HumanEval+ (93.29% vs 92.68%), MGSM across 11 languages (89.78% vs 89.38%) and BFCL tool calling. The losses concentrate where you would expect compression to bite: GPQA-Diamond drops from 85.61% to 78.79%, IFEval instruction following from 92.98% to 89.65%, MMLU-Pro from 84.05% to 82.20%. Read that as: math, code and tool calls survive; hard science knowledge and strict format obedience pay."
+        },
+        {
+          "heading": "Speed, honestly decomposed",
+          "body": "The headline 102.1 tok/s on the fanless Air needs the 131 MB speculative head; without it the same laptop manages 44.4, and CPU alone 17.3. With Fermion-KV at 32K context it is 98.9. On an H100, Fermion claims 2,073 tok/s at batch 288. The comparison table is the vendor's own, each rival on its own runtime, so treat the ranking as indicative — but even the no-head 44.4 tok/s at this size would be useful, which is the right way to discount a vendor table: ask whether the claim still matters after you halve it."
+        },
+        {
+          "heading": "The context cache is half the trick",
+          "body": "Weights are only part of local memory; the KV cache for a long context can exceed them. Fermion-KV compresses that cache: at the full 131,072 tokens on a 16 GB Air, total RAM is a claimed 6.3 GB in compact mode with all 6 of 6 needle tests found, versus 9.9 GB with an FP16 cache under heavy memory pressure. At 65K it reportedly prefills 1.85 times faster and decodes 1.35 times faster than FP16. The catch: Fermion-KV ships as a compiled binary today, with source promised later."
+        },
+        {
+          "heading": "Licence and runtime: the fine print",
+          "body": "Weights are under the Fermion Community License 1.1: free for research, education and personal use, and free for organisations under both US$1M revenue and US$1M funding raised, with a one-time registration; larger organisations need a commercial licence. The command-line tool and the open-source Fermion Collider agent interface are Apache-2.0, but the fast runtime path is Fermion's own compiled wheels — this is not a drop-in file for the usual local runtimes, and your serving stack becomes their package, for better and worse."
+        },
+        {
+          "heading": "Compared with staying cloud-only",
+          "body": "Cloud reasoning models still win on raw capability, zero local maintenance, and no licence ceiling. Neutrino-2's case is narrower and stronger for being narrow: high-volume, latency-tolerant, privacy-sensitive or quota-free work — triage, classification, first-pass edits, long-document recall — where a local 86.97%-average model that never rate-limits beats a smarter model you ration. The moment a task needs the last few points of GPQA-style knowledge, the compression tax says send it to the cloud."
+        },
+        {
+          "heading": "What would change our mind",
+          "body": "Independent replication of even two benchmarks, a public runtime source release, or a licence without the funding ceiling would each upgrade this from interesting to adoptable. Conversely, if your own prompt set shows malformed tool calls or instruction-following slippage — the IFEval drop hints at it — the executor case collapses regardless of headline speed. The model is cheap to test and expensive to trust blindly, which is exactly the right order of operations."
+        }
+      ],
+      "checklist": [
+        "Install fermion-research on a suitable NVIDIA or Apple silicon machine and run its doctor check before downloading weights.",
+        "Build a fixed prompt set from your real work: triage, code edit, tool call, long-context recall.",
+        "Run it head-to-head against your current local model; record accuracy, tok/s, RAM and malformed-tool-call rate.",
+        "Test the OpenAI-compatible server path, since that is how an agent stack would actually call it.",
+        "Check the licence ceiling against your situation now and at the size you hope to become."
+      ],
+      "caveats": "Every performance and accuracy figure here is Fermion Research's own, from its model card; we have not run Neutrino-2 and no independent replication was available at research time. Rival-model comparisons use each vendor's own runtime on one laptop. The KV-cache source is not yet open, and behaviour on agent-style multi-step tool use — as opposed to single-turn BFCL — is unproven in the material we read.",
+      "source_name": "Neutrino-2 on Hugging Face",
+      "source_url": "https://huggingface.co/FermionResearch/Neutrino-2"
+    },
+    {
+      "slug": "agent-approval-routing-opportunity",
+      "date": "2026-12-26",
+      "category": "Opportunities",
+      "kicker": "Approval routing is now a priced layer — Pushary charges $99 a month at the partner floor. The self-hosted, exact-action-bound tier for small builders is missing.",
+      "title": "Opportunity: Agents Stall Waiting for a Human Yes — Approval Routing Is Priced, and the Small-Builder Tier Is Missing",
+      "summary": "The verdict: asking a human before an agent spends, sends or ships is no longer a feature you bolt on — it is a priced layer with a live market. Pushary's Partner plans run $99, $299 and $799 a month for products whose end users approve inside the product, and its solo Agent plan is $9.99 a month for phone approve-or-deny with permission policies and an audit trail. What nobody sells the small builder is a self-hosted, free-to-start version that binds each approval to the exact action being approved and explains the risk in plain words. That gap, not another push pipe, is the opportunity.",
+      "hook": "Every agent product eventually needs a human yes. That yes now has a price list.",
+      "takeaways": [
+        "Pushary Partner Launch is $99/mo for 5,000 connected customers and 25,000 approval requests; Growth $299, Scale $799, overage $3.50/$2.50/$1.50 per extra 1,000.",
+        "The solo tier exists too — $9.99/mo Agent plan, card-up-front 3-day trial, no free agent plan — but everything is hosted.",
+        "The wedge: self-hosted and free to start, approval bound to the exact diff or command hash, plain-language risk, append-only decision log."
+      ],
+      "image": "img/agent-approval-routing-opportunity.jpg",
+      "problem": "Anyone shipping an agent hits the same wall: the agent must ask before it spends money, sends a message, merges code or touches production — and the human who can say yes is not watching the terminal. Solo builders feel it as agents idling at a prompt; product teams feel it as a missing subsystem — routing the question to the right person, expiring it sensibly, recording who approved what, and proving later that the thing approved is the thing that ran. Building that well is weeks of unglamorous work that is not your product, so most teams build it badly or skip it and loosen permissions instead.",
+      "solution": "Pushary is the priced proof that this layer is real. For products, its Partner plans let your end users approve what your agent does inside your product, with answers returned to your server: Launch at $99 a month covers 5,000 connected customers and 25,000 approval requests, Growth $299 covers 25,000 customers and 100,000 requests, Scale $799 covers 100,000 and 500,000, with optional overage at $3.50, $2.50 or $1.50 per extra 1,000 requests. For individuals, the Agent plan at $9.99 a month sends approvals, questions and alerts to your phone with permission policies, a kill switch and an audit trail, connectable over MCP or REST.",
+      "benefit": "The benefit of a dedicated approval layer is that trust becomes a component instead of a hope. Decisions get identities, expiries and history — Pushary keeps Partner history 90 to 730 days by plan, caps pending decisions, and defaults a decision's lifetime to one hour, adjustable from 60 seconds to 24 hours. For a builder, that is the difference between an agent you can leave running and one you babysit; for a product, it is the difference between a demo and something a customer lets near real money.",
+      "apply": "Productize the approve button as a tiny embeddable layer aimed under the incumbents: one MCP tool plus a webhook, an approval card that shows the exact action or diff with its hash, a plain-language risk line a non-technical approver can judge, a timeout policy — wait, deny or escalate — and an append-only decision log. Self-host free for indie builders; charge a hosted tier around a proposed $19 a month, under Pushary's $99 Partner floor, or per thousand decisions. Sell the binding and the log, not the notification.",
+      "stats": [
+        {
+          "value": "$99/mo",
+          "label": "Pushary Partner Launch: 5,000 customers, 25,000 approval requests"
+        },
+        {
+          "value": "$799/mo",
+          "label": "Partner Scale: 100,000 customers, 500,000 requests"
+        },
+        {
+          "value": "$9.99/mo",
+          "label": "solo Agent plan: phone approve/deny, policies, audit trail"
+        },
+        {
+          "value": "$3.50",
+          "label": "Launch overage per extra 1,000 approval requests"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Who hurts, concretely",
+          "body": "Two buyers, one pain. The solo builder whose agents idle at a terminal prompt while they are away from the desk — for them approval is about not losing hours. The product team whose agent acts for end users — for them approval is about liability: the customer must consent inside the product, the answer must reach the server reliably, and the record must survive an argument. Pushary prices both, which is the tell that the pain is budget-grade, not a nice-to-have."
+        },
+        {
+          "heading": "The gap in the current offer",
+          "body": "Everything Pushary sells is hosted, the trial is three days with a card up front, and there is no free agent plan outside a student offer. Partner pricing starts at $99 a month, which is rational for a funded product and a non-starter for an indie builder validating an agent idea. And on the evidence of its pricing documentation, the approval is a question routed well — nothing described binds the yes to a hash of the exact diff or command, or translates risk into plain words for a non-technical approver. Rubber-stamping a vague question is the failure mode the category has not solved."
+        },
+        {
+          "heading": "Exact-action binding is the differentiator",
+          "body": "An approval should be a signature over a specific action, not a mood. Show the approver the exact command, diff or payment, hash it, and execute only if the hash still matches at run time — so what was approved is provably what ran, even if the agent replans in between. Add a plain-language risk line — this deletes three files, this charges a card, this emails 200 people — generated from the action itself. That turns the approval card from a speed bump into evidence, and it is work a push-notification pipe cannot copy by adding a button."
+        },
+        {
+          "heading": "The decision log is the product",
+          "body": "Who approved what, when, from where, with what shown to them: that record is what a customer, an auditor or a court actually wants. Make it append-only, exportable, and boring — hash-chained entries, retention measured in years, no silent edits. Pushary already treats history as a priced dimension, 90 days at Launch up to 730 at Scale, which confirms buyers value it. A small-builder tier that gives the log away self-hosted and charges for hosted retention and routing is pricing the right thing."
+        },
+        {
+          "heading": "Pricing the wedge",
+          "body": "Proposed, not validated: self-host free, forever, because indie builders are the distribution. Hosted at $19 a month for individuals and small products — deliberately under the $99 Partner floor, above the $9.99 solo plan because it includes exact-action binding and the log — or metered per thousand decisions for products that grow into it. The numbers are a hypothesis to test against the one hard fact available: an incumbent sustains $99 to $799 a month for routing alone, so a cheaper tier with a stronger guarantee has room to exist."
+        },
+        {
+          "heading": "Risks and the honest counter-case",
+          "body": "Pushary already occupies hosted approval routing and can copy features; the wedge is self-hosting, binding and price, all of which a determined incumbent can narrow. Trust is the real cost: a bug that executes an unapproved action, or loses a decision record, kills the product in a way a missed notification never would. And the market may consolidate into agent frameworks bundling approvals free. The defence is to be the neutral, auditable layer that works across frameworks — and to make log integrity the first feature, not the roadmap item."
+        }
+      ],
+      "checklist": [
+        "Interview five agent builders: where do approvals stall today, and what would a provable yes be worth?",
+        "Prototype the smallest layer: one MCP tool, one webhook, approval card with action hash and plain-language risk.",
+        "Build the append-only decision log first; routing polish second.",
+        "Ship self-host free and a hosted tier under the $99 floor; measure decisions per active builder, not signups.",
+        "Test the failure modes: expired approval, changed action after approval, approver offline — each must fail closed."
+      ],
+      "caveats": "Pushary's pricing and limits are from its own documentation at research time; we did not trial the product, and claims about what it does not do are based on that documentation, not a hands-on audit. The proposed $19 hosted price and the size of the small-builder tier are our hypothesis, not market data — no willingness-to-pay evidence exists yet. Whether exact-action binding is a buying reason or merely an engineering virtue is the open question a prototype must answer.",
+      "source_name": "Pushary pricing and limits",
+      "source_url": "https://pushary.com/docs/pricing-and-limits"
+    },
+    {
       "slug": "mcp-servers-2-10-git-credential-leak",
       "date": "2026-12-26",
       "category": "Tools",
