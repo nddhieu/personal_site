@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "justless-compact-agent-output",
+      "date": "2026-12-27",
+      "category": "Tools",
+      "kicker": "Free and Apache-2.0, but young and build-from-source: one local binary that shrinks what your coding agent reads — and can prove what it cut.",
+      "title": "justless: Compact Your Coding Agent's Output 20.9×, With the Exact Original One Recall Away",
+      "summary": "The verdict: justless is the most complete answer yet to a quiet tax on every coding-agent run — the model re-reading noisy test, diff and search output at full price. One local Rust binary compacts command output before the agent sees it, indexes a 31-language code graph, and archives the exact original of everything it cut, so any summary can be expanded back to the precise lines. In the vendor's own 47-workload suite it claims 3,050 KB of raw output became 146 KB, a 20.9× reduction, with zero network calls, zero telemetry and no LLM in the loop. It is free and Apache-2.0 — and also tiny, young, and enormous in surface area for what appears to be one maintainer, so trial it in a throwaway clone, not your main repo.",
+      "hook": "Your agent pays full price to read noise. justless cuts it — and keeps the receipt.",
+      "takeaways": [
+        "Vendor's 47-workload suite: 3,050 KB raw → 146 KB compacted (20.9×); a failing test run shrank 35×, a PR blast-radius dossier 15×.",
+        "Every cut points to exact archived lines you can expand or recall — compaction with a receipt, not a summary you have to trust.",
+        "Free, Apache-2.0, fully local, hooks for 12 agents — but no releases yet, builds from source, and short tasks under ~9 KB gain nothing."
+      ],
+      "image": "img/justless-compact-agent-output.jpg",
+      "problem": "Coding agents spend most of their input tokens not on your code but on the exhaust around it: full test logs where nine lines matter, search results listing hundreds of matches, diffs padded with lockfile churn, linter output repeating the same warning. Every one of those tokens is billed, and worse, it dilutes the model's attention on the lines that actually decide the fix. The usual remedies each cover a slice — a shell wrapper here, a repo-map tool there, a secret scrubber somewhere else — and the standard fear about all of them is the same: the one line that got cut was the real failure, and now the agent is confidently fixing the wrong thing.",
+      "solution": "justless folds that whole context layer into one local Rust binary backed by one incremental index and one exact local archive. Hooks intercept commands for 12 agents — Claude, Codex, agy, Cursor, Gemini, Copilot and others are named in its installer — and compact the output with format-aware filters for tests, linters, diffs, lockfiles, logs and tables before the agent reads it. Alongside compaction it builds a 31-language code graph for symbol queries, outlines, affected-test selection and PR blast-radius review. The design decision that matters most is the archive: every cut links back to exact original line ranges, retrievable with expand, log or recall, and exit codes are preserved, so a compacted failure can always be audited against the real thing.",
+      "benefit": "If even a fraction of the claimed reduction holds on your workloads, the benefit compounds twice: fewer input tokens per turn, and a cleaner signal for the model to reason over. The exact-original archive is what makes that safe to accept — unlike lossy summarization, nothing is destroyed, only deferred, and the agent (or you) can pull the precise lines back on demand. Being fully local with no telemetry, no account and no paid tier also removes the usual objection to routing a team's command output through someone else's service, and built-in secret redaction aims to keep credentials out of model context in the first place.",
+      "apply": "Trial it the contained way. Clone a throwaway copy of a real repo on a spare machine or VM, build from a pinned commit rather than piping an install script into a shell, and hook exactly one agent. Run two workloads you can judge: a genuinely failing test suite and a PR review on a branch with a known blast radius. For each, verify that every cut expands to the exact original lines, that exit codes survive, and measure input tokens against your current flow on the same tasks. Adopt only if the savings show up on your noise, not the vendor's fixtures.",
+      "stats": [
+        {
+          "value": "20.9×",
+          "label": "vendor's 47-workload suite: 3,050 KB raw → 146 KB"
+        },
+        {
+          "value": "35×",
+          "label": "failing test output: 380 lines / 18.0 KB → 9 lines / 517 B"
+        },
+        {
+          "value": "15×",
+          "label": "PR blast-radius dossier: 58.5 KB diff → 3.9 KB"
+        },
+        {
+          "value": "31",
+          "label": "languages in the local code graph; zero network calls"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "Three pieces share one index. First, command compaction: hooks rewrite agent shell calls through format-aware filters — grouped test views, linter and scanner digests, diff and lockfile compression, log and table compaction — with budgets that adapt to how much excerpt the task seems to need. Second, the code graph: a Tree-sitter-based index across 31 languages answers symbol queries, file outlines, call-path and cycle questions, affected-test selection and reverse-dependency review without dumping whole files into context. Third, the archive: originals are stored locally under the project, and every compacted view carries pointers to exact line ranges. The vendor claims roughly 3 ms of run overhead and about 1.5 ms for the hook rewrite, so the tax for all this is meant to be invisible in interactive use."
+        },
+        {
+          "heading": "The numbers, honestly framed",
+          "body": "All figures are the vendor's own offline measurements, and they should be read that way. The headline suite — 47 workloads, 3,050.2 KB raw reduced to 145.6 KB — mixes extreme cases (a live source search at 281×, a markdown outline at 89×) with ordinary ones, so your mileage will sit well below the best rows. More decision-relevant are the mundane ones: a failing Rust test at 35×, a PR review dossier at 15×, and a three-turn repair task where provider input tokens fell from roughly 22.4–22.8k to about 2.85k. Just as important is the vendor's own admission in the other direction: on short tasks where tool output stays under about 9 KB, controlled runs show no net difference. This tool pays off on noisy commands, large files and long sessions — exactly where agent bills actually accumulate."
+        },
+        {
+          "heading": "Compared honestly: one binary vs. the glue drawer",
+          "body": "The alternative is not nothing; it is the drawer of single-purpose tools justless explicitly sets out to replace — shell-output wrappers, repo-map generators, AST servers, test selectors, context proxies and secret scrubbers, each with its own config, failure modes and update cadence. One binary with one index is genuinely easier to reason about, and the shared archive means compaction, graph queries and review all cite the same exact originals. The cost of consolidation is concentration: a bug or an abandoned project takes the whole layer with it, and a tool that does this much has that much more surface to audit before it touches a repo you care about. Teams with a working, understood glue drawer should demand a measured win, not a feature list."
+        },
+        {
+          "heading": "The trust question: hooks that rewrite your commands",
+          "body": "Anything that intercepts every command an agent runs is privileged software, however local it is. justless's mitigations are the right shape: same commands and same exit codes as a stated guarantee, an instant off switch via an environment variable, interactive programs and machine formats passed through untouched, secret redaction before output reaches the model, and no network calls outside an opt-in proxy mode that relays your own client's API traffic. But guarantees in a README are claims, not audits. The project is young — created in November 2026, no releases or tags yet, installed by building from source — so the prudent posture is pinned commits, a throwaway clone first, and reading the hook code for the one agent you enable before widening it."
+        },
+        {
+          "heading": "Where it fits, and where it does not",
+          "body": "Fit: teams running coding agents all day against large repos, where test, search and diff output dominate input tokens and sessions run long. The blast-radius review and affected-test selection are bonuses that could plausibly replace separate tooling if they prove accurate. Not fit: short, tidy tasks under the ~9 KB threshold where the vendor itself reports no gain; environments that cannot build a Rust binary from source (it needs Rust 1.91+ and a C compiler, though a smaller lite build exists); and any workflow where an unaudited command-rewriting hook is a non-starter regardless of savings. The honest summary is that the idea — compact aggressively, archive exactly, never summarize lossily — is right, and this is an ambitious early implementation of it."
+        },
+        {
+          "heading": "What to watch",
+          "body": "Three signals would move this from interesting to adoptable: a tagged release with prebuilt binaries, so installs stop meaning 'build this young codebase yourself'; independent reproduction of the savings on workloads the vendor did not choose; and evidence the project survives its own scope — the feature list spans compaction, graph, refactoring, review, proxying and analytics, which is a lot for a small project to keep correct. Until then, treat the benchmark table as a hypothesis with unusually good receipts attached, and run the two-workload trial before believing any of it."
+        }
+      ],
+      "checklist": [
+        "Clone a throwaway copy of a real repo on a spare machine or VM; build justless from a pinned commit, never curl-pipe-to-shell.",
+        "Hook exactly one agent and run a genuinely failing test suite; expand every cut and confirm exact lines and exit codes survive.",
+        "Run a PR blast-radius review on a branch whose impact you already know; check the dossier against reality.",
+        "Measure input tokens on the same two tasks with and without it, including a short task under ~9 KB of output.",
+        "Read the hook code for your agent before enabling it anywhere near a repo that matters."
+      ],
+      "caveats": "We have not run justless. Every number here is from the project's own README and benchmark suite, measured by the vendor on its own fixtures; the 20.9× headline mixes extreme and ordinary workloads. The project is young, has no releases yet, and its guarantees (exit codes, no hidden failures, zero network) are claims we could not independently verify. Star counts and maintainer size were not used as quality evidence either way.",
+      "source_name": "justless on GitHub",
+      "source_url": "https://github.com/rishadbaniya/justless"
+    },
+    {
+      "slug": "memkernel-128kb-agent-memory",
+      "date": "2026-12-27",
+      "category": "Tools",
+      "kicker": "MIT, C++, no database and no PyTorch: agent memory with a hard byte budget — and benchmarks that mostly hold up to their own caveats.",
+      "title": "MemKernel: 128 KB of Agent Memory That Tied Full History at 98.6% Fewer Input Tokens",
+      "summary": "The verdict: MemKernel is the clearest working argument that agent memory should be a fixed-size store with paging discipline, not an ever-growing transcript. It keeps a strict 128 KB memory (configurable from 32 KB to 4 MB), pages relevant facts in per question, and in the author's runs tied full chat history 73/100 on a 100-question long-memory test while reading 1,567 input tokens per question instead of 108,106 — 98.6% fewer. It is MIT-licensed C++ with prebuilt releases and no database or PyTorch. The caveats are real and mostly disclosed by the author: all benchmarks are self-run, the full 500-question set has no full-context control, and writing memories costs extra background model calls the headline count excludes.",
+      "hook": "Everyone races to a bigger context window. MemKernel went the other way: 128 KB.",
+      "takeaways": [
+        "Author's pilot: 73/100 correct, same as full history, at 1,567 vs 108,106 input tokens per question (−98.6%).",
+        "A hard byte budget with semantic paging and eviction keeps per-turn recall around 1.2–1.6K tokens however long history grows.",
+        "MIT C++, prebuilt v1.2.1 for Windows/Linux/macOS — but benchmarks are author-run and memory writes cost extra model calls."
+      ],
+      "image": "img/memkernel-128kb-agent-memory.jpg",
+      "problem": "Long-running agents pay for memory twice. First in tokens: every turn re-reads a growing history, so cost scales linearly with how long the relationship has lasted, and most of what is re-read is irrelevant to the current question. Then in accuracy: periodic compaction summarises exact facts — ports, paths, rules, preferences — into prose that blurs them, stale decisions stay in context and outvote current ones, and untrusted tool output gets distilled alongside the user's own instructions as if they carried the same authority. Bigger context windows postpone all three problems without solving any of them.",
+      "solution": "MemKernel treats memory like an operating system's memory manager instead of a chat log. Facts live in a fixed-size store — 128 KB by default, configurable between 32 KB and 4 MB — organised in zones with a trust hierarchy: user-asserted rules can never be overwritten by tool output or assistant chatter. On each question it retrieves and reranks candidate memories, pages in only what the question needs (the author reports roughly 1.2–1.6K tokens per turn regardless of history length), and evicts by estimated value when the budget fills, with new decisions superseding old ones rather than competing with them. The core is native C++ with no database and no PyTorch, works with OpenAI-compatible APIs, llama.cpp and vLLM, and ships prebuilt v1.2.1 releases for Windows, Linux and macOS.",
+      "benefit": "The benefit is a cost curve that stops growing. If recall per turn is bounded by a byte budget you choose, a year-old agent costs about the same per turn as a week-old one, and the facts it recalls arrive as exact values rather than summary-blurred approximations. The trust hierarchy is the quieter win: rules the user stated are structurally protected from being overwritten by the noisiest sources in the system, which is precisely the failure mode that makes people stop trusting agent memory. For anyone building a long-lived personal or team agent, that combination — bounded cost, exact facts, protected rules — is the discipline most memory stacks gesture at and few enforce.",
+      "apply": "Trial it offline against your own memory, not the author's benchmarks. Copy your existing memory and annex text into a sandbox, write 30 fixed recall questions whose answers you know — including exact identifiers, superseded decisions and user rules that tool output once contradicted — and run MemKernel against your current retrieval at an equal token budget. Score accuracy, and separately meter the write side: how many background model calls ingestion and consolidation actually make, since that cost sits outside the headline token count. Only if it wins on your questions at your budget does it earn a place in the live stack.",
+      "stats": [
+        {
+          "value": "128 KB",
+          "label": "default fixed-size memory store (32 KB–4 MB configurable)"
+        },
+        {
+          "value": "−98.6%",
+          "label": "input tokens/question vs full history in author's pilot100"
+        },
+        {
+          "value": "73/100",
+          "label": "correct answers, tied with full history (1,567 vs 108,106 tokens)"
+        },
+        {
+          "value": "67.8%",
+          "label": "author's full 500-question LongMemEval-S score, no full-context control"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How it works",
+          "body": "Think paging, not searching a pile. Memories are stored as exact facts in a fixed-byte, multi-zone layout with invariants checked on state transitions and snapshot/rollback for atomic updates. A read path combines coarse retrieval, a reranker and a coverage gate that can inject nothing when nothing is relevant enough — refusing to fabricate relevance is a feature — then assembles a prompt of roughly 1.2–1.6K tokens. A write path ingests turns asynchronously, adds or supersedes facts, and consolidates under capacity pressure, evicting by estimated value rather than recency alone. The embedding and reranking models (Qwen3-0.6B class) run separately from the store, about 1.71 GB of VRAM for both on GPU, so '128 KB' describes the memory itself, not the whole footprint."
+        },
+        {
+          "heading": "The benchmarks, with their seams showing",
+          "body": "Credit where due: the author publishes the unflattering numbers alongside the flattering ones. The pilot100 tie (73/100 at 1,567 vs 108,106 tokens) is the headline, but the full 500-question LongMemEval-S run scores 67.8% with no full-context control measured on that set, so the tie is proven on 100 questions, not 500. On LoCoMo's 1,986 questions MemKernel reaches 77.1% at about 1,231 tokens per turn, trailing full context's 82.0% — a real accuracy cost for the token saving, partly offset by much stronger adversarial-subset performance. On 19 coding tasks it solved 12, the same as no memory at all (full history managed 11, naive RAG 10), using 49.2% fewer tokens than full history on the tasks all approaches solved. Read together: bounded memory is dramatically cheaper and roughly competitive, not strictly better — which is exactly the trade a budget is supposed to make explicit."
+        },
+        {
+          "heading": "Compared honestly: budget vs. pile",
+          "body": "The alternatives are full-history context (best raw recall, unbounded linear cost, stale-state interference), summary compaction (bounded-ish, but exact facts dissolve), and conventional RAG over an ever-growing store (retrieval improves, but nothing enforces a per-turn ceiling and yesterday's superseded decision retrieves just as happily as today's). MemKernel's differentiator is not any single retrieval trick; it is that the byte budget is hard, eviction is forced, and trust levels are structural. The price is equally structural: some things will be evicted that you later want, the embedding/reranker models are extra moving parts, and memory writes spend background model calls that a plain transcript never does. A team whose recall needs are small and stable may never feel the pile's cost; a team running agents for months will."
+        },
+        {
+          "heading": "The hidden meter: write-side cost",
+          "body": "The headline token counts measure what the model reads to answer. They exclude what the system spends to write: extracting facts from turns, superseding old ones, auditing residuals and consolidating under pressure all use extra background model calls. That does not invalidate the result — background calls can use cheaper models and run off the critical path — but it means the true saving is '98.6% fewer read tokens, minus an unmeasured write bill', and any honest trial must meter both sides. The same applies to latency claims from the author's own voice-engine integration: encouraging, self-measured, and not a substitute for your numbers."
+        },
+        {
+          "heading": "Fit and first trial",
+          "body": "Fit: long-lived agents with growing histories and exact-fact recall needs — personal assistants, team agents, story/canon keepers — where per-turn cost discipline matters more than squeezing the last points of benchmark recall. Not fit: short-lived sessions where history never grows enough to hurt, or settings where evicting anything is unacceptable and storage is effectively free. The trial that decides it is small and offline: copied memory text, 30 fixed questions, equal token budget against your current retrieval, write-side calls metered. A week of evenings, not a migration."
+        },
+        {
+          "heading": "What to watch",
+          "body": "The project is days-to-weeks old (created December 17, 2026, already at v1.2.1), so the usual young-project questions apply: does the benchmark suite get independent reproduction, does the full-500 set get its missing full-context control, and does the write-side cost get published as plainly as the read side? The author disclosing caveats unprompted is a good sign. If the numbers hold up under outside runs, 'how big is your memory budget' becomes a design question every agent builder has to answer — and that, more than any single score, is the idea worth stealing."
+        }
+      ],
+      "checklist": [
+        "Copy your existing memory/annex text into a sandbox — never trial against the live store.",
+        "Write 30 fixed recall questions with known answers, including exact identifiers and superseded decisions.",
+        "Run MemKernel vs your current retrieval at an equal per-turn token budget; score accuracy blind.",
+        "Meter the write side separately: background model calls for ingestion and consolidation.",
+        "Check the footprint honestly: store size plus embedding/reranker models on your hardware."
+      ],
+      "caveats": "We have not run MemKernel. All benchmark figures are the author's own runs, disclosed as such; the full 500-question set lacks a full-context control, LoCoMo trails full context (77.1% vs 82.0%), and headline token counts exclude write-side model calls. The project is very young, and its trust-hierarchy and eviction behaviour are described, not independently audited.",
+      "source_name": "MemKernel on GitHub",
+      "source_url": "https://github.com/flufy3d/MemKernel"
+    },
+    {
+      "slug": "vibe-app-deterministic-probes-opportunity",
+      "date": "2026-12-27",
+      "category": "Opportunities",
+      "kicker": "Validation is live and priced — a free open-source reviewer and a $349 human-checked report — but nobody sells deterministic probes against the running app.",
+      "title": "Opportunity: Vibe-Coded Apps Ship Untested Beyond the Happy Path — Sell Deterministic Probes, Not Opinions",
+      "summary": "The verdict: pre-launch review for AI-built apps is now a priced market with two visible tiers — free LLM opinion inside the coding agent, and a $349 human-checked findings report delivered within five business days — and the missing tier is evidence. Neither tier runs deterministic probes against the live app: charge twice on a retry and see if billing is idempotent, remove a member and see if their access actually dies, change a password and see if old sessions are killed, delete an account and verify the data is really gone. A probe pack that runs those checks against a staging URL, emits reproducible evidence with agent-ready fix prompts, and re-runs after the fix to verify could charge a proposed $99 per report or $29/month per app for deploy-time re-checks — undercutting the human tier on price and speed while beating the free tier on proof.",
+      "hook": "Free tools give opinions. Humans give reports. Nobody runs the probe and shows proof.",
+      "takeaways": [
+        "Validation: Mr Bugsy (free, open source, local, inside Codex/Claude Code) and Bugsly's $349 review in 5 business days.",
+        "Gap: neither runs deterministic live probes — double-charge, former-member access, session kill, deletion completeness.",
+        "Angle: a probe pack with reproducible evidence and fix prompts, proposed $99/report or $29/mo per app re-checks."
+      ],
+      "image": "img/vibe-app-deterministic-probes-opportunity.jpg",
+      "problem": "Solo founders who built with Lovable, Cursor, Claude Code or Bolt can see that their app works on the happy path — signup, checkout, the main flow — and have almost no way to know whether the unhappy paths work at all. Does a retried payment double-charge? Does a removed team member keep access to company data? Does changing a password kill existing sessions? Does account deletion actually delete, as regulations may require? Does a paid subscription reliably activate? These are exactly the failures that surface after real users and real money arrive, when they become refunds, support fires and trust damage instead of a fix prompt. The founder cannot read the code well enough to check, and the agent that wrote it is the worst possible auditor of its own work.",
+      "solution": "The market is already answering, in two tiers. Mr Bugsy, launched on Product Hunt this week, is a free open-source reviewer that runs locally inside Codex and Claude Code, acting as product engineer and security reviewer: it surfaces what was missed — former-employee access, sessions surviving password changes, data-deletion duties, subscriptions that never activate — prioritises fixes, and explains how to check each fix worked. Bugsly sells the human tier: a $349 one-time app review, made with AI tools and checked by a person, delivering a prioritised findings report with paste-in fix prompts within five business days, covering secret scans, route-auth sweeps, tenant isolation, dependencies and public-page checks. Both prove founders will act on this worry; neither closes the evidence loop.",
+      "benefit": "The missing tier is deterministic proof. An LLM reviewing code gives an opinion that may or may not correspond to runtime behaviour; a human report is a snapshot that ages the moment the founder's agent ships the next prompt. Probes are different in kind: they execute the failure against a staging deployment and return a reproducible result — this retry produced two charges, this removed member still fetched the data, this deleted account's rows are still readable — with the steps to reproduce it and a fix prompt the founder's own agent can apply. Then the same probe re-runs to verify the fix, and again on every deploy, which converts a one-off audit into a standing guarantee the founder can point at. That is a product neither a free opinion tool nor a five-day human report can copy without becoming it.",
+      "apply": "Productise the checks enterprise work already forces you to build. Phase one: a probe pack covering auth and sessions, billing idempotency, data deletion and export, and tenant isolation, run against a staging URL plus a read-only repo, emitting an evidence report with repro steps and agent-ready fix prompts. Price it as a proposal to test — $99 per report, under Bugsly's $349, or $29/month per app for deploy-time re-checks — and sell the first reports manually to founders who just launched, where the worry is hottest. Keep scope brutally honest: this is not a pentest and not a certification, and saying so plainly is part of the product.",
+      "stats": [
+        {
+          "value": "$349",
+          "label": "Bugsly's one-time app review, report within 5 business days"
+        },
+        {
+          "value": "Free",
+          "label": "Mr Bugsy: open source, runs locally inside Codex / Claude Code"
+        },
+        {
+          "value": "$99",
+          "label": "proposed probe-report price (our proposal, to be tested)"
+        },
+        {
+          "value": "$29/mo",
+          "label": "proposed per-app deploy-time re-check price (our proposal)"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Who hurts, and when",
+          "body": "The buyer is a solo founder or tiny team whose app was largely written by an AI builder and who is approaching the moment strangers' money and data arrive: launch, first paying customers, a Product Hunt post, an app-store submission. That timing matters — the worry is concrete and dated, not abstract hygiene. Bugsly's page speaks to exactly this person ('not sure it is safe to launch', 'you do not need to read code'), and Mr Bugsy's pitch lists the same fears in founder language: the former employee, the surviving session, the deletion rule, the subscription that never activates. When two independent sellers converge on the same anxiety list, the anxiety is real."
+        },
+        {
+          "heading": "The two tiers, compared honestly",
+          "body": "Free tier (Mr Bugsy): instant, local, inside the agent the founder already uses, and genuinely useful as a checklist with prioritisation — but its findings are a model's reading of code, unverified against the running system, and the same class of model that wrote the bugs is grading them. Human tier (Bugsly): a person checks the report before it ships, scope is clearly bounded, fix prompts are paste-ready, and the $349 price with a five-business-day turnaround is honest about being a service — but it is one-off, slow relative to vibe-coding iteration speed, explicitly does not attack the live app, and its findings age immediately. Neither tier re-checks after the fix as a matter of course, and neither produces runtime evidence a founder can re-run. That is the wedge."
+        },
+        {
+          "heading": "What a probe pack actually runs",
+          "body": "Each probe is a small deterministic script against a staging deployment with seeded test accounts. Billing: submit the same checkout twice with the same idempotency key and assert one charge and one activation. Access: invite a member, remove them, then assert their token can no longer fetch workspace data. Sessions: log in, change the password elsewhere, assert the old session is dead. Deletion: create data, delete the account, assert the data is unreachable and exports stop working. Tenancy: as user A, request user B's objects by ID and assert refusal. Every failure ships with the exact requests, responses and a fix prompt; every pass is a dated, re-runnable assertion rather than an opinion. The pack grows by adding probes, not by hiring reviewers."
+        },
+        {
+          "heading": "Pricing the wedge",
+          "body": "The anchors are public: free for opinion, $349 and five days for human-checked findings. A probe report can sit between them on price and beat both on speed and evidence — proposed $99 per report for a launch check, proposed $29/month per app for re-running the pack on every deploy, which is where the recurring value lives because vibe-coded apps change constantly. These are proposals to validate with real buyers, not market facts; the first ten reports should be sold manually, priced to learn, with the re-check subscription offered at the moment a probe catches something real. If founders only buy once, it is a service; if they keep the re-checks, it is a product."
+        },
+        {
+          "heading": "Risks: trust is the product",
+          "body": "This business asks founders to point probes at their app and share a read-only repo, which makes the seller a security burden from day one: handling customer access, seeded accounts and findings about real vulnerabilities demands tight data handling, short retention and plain-language scope. Overclaiming is fatal — the report must never read as a pentest, certification or guarantee, the same honesty Bugsly's page models well. There is also platform risk: if the AI builders themselves ship credible pre-launch probing, the wedge narrows to cross-platform neutrality and evidence quality. And probes only cover what they cover; a clean report on twelve probes must not be sold as 'your app is safe'."
+        },
+        {
+          "heading": "Smallest first trial",
+          "body": "Build four probes — billing idempotency, former-member access, password-change session kill, deletion completeness — and run them against two or three friendly vibe-coded apps on staging, free, in exchange for permission to use anonymised findings. If the probes catch real failures the founders did not know about, package the evidence report, charge the proposed $99 for the next five, and offer deploy-time re-checks at the proposed $29/month. The trial passes if founders pay for the re-check after seeing a caught failure; it fails honestly if the free opinion tier already satisfies them."
+        }
+      ],
+      "checklist": [
+        "Build four deterministic probes: billing retry, former-member access, session kill, deletion completeness.",
+        "Run them free against 2–3 friendly vibe-coded apps on staging; collect anonymised caught-failure evidence.",
+        "Package an evidence report with repro steps and agent-ready fix prompts; state plainly it is not a pentest.",
+        "Sell the next five reports at the proposed $99; offer proposed $29/mo deploy-time re-checks.",
+        "Set data-handling rules before the first customer: read-only access, short retention, deletion after delivery."
+      ],
+      "caveats": "Market facts are limited to what the two sellers publish: Mr Bugsy's Product Hunt page (free, open source, local, inside Codex/Claude Code) and Bugsly's review page ($349, five business days, scope and exclusions). We have not used either product, verified Mr Bugsy's review quality, or confirmed Bugsly's sales volume. The $99 and $29/month figures are our proposals to test, not observed prices, and founder willingness to pay for probes over opinions is the unproven assumption.",
+      "source_name": "Bugsly app review",
+      "source_url": "https://bugsly.dev/app-review"
+    },
+    {
       "slug": "github-secret-scanning-anthropic-oauth-push-protection",
       "date": "2026-12-27",
       "category": "Tools",
