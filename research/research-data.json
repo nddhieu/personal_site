@@ -1,6 +1,65 @@
 {
   "articles": [
     {
+      "slug": "github-secret-scanning-anthropic-oauth-push-protection",
+      "date": "2026-12-27",
+      "category": "Tools",
+      "kicker": "GitHub's December 26 secret-scanning update adds six detectors, and the three that matter most to agent builders - Anthropic OAuth access tokens, refresh tokens and client secrets - are now blocked by push protection by default wherever push protection is enabled. Baseten API keys found in public repos are reported to Baseten for revocation; LogicMonitor SCIM tokens and Stone Pagamentos Transactional PRD keys now alert. Free for public repos; organization private/internal repos need GitHub Secret Protection. The catch is in the wording: blocked only where push protection is actually on, and an alert after the fact still means rotate, not just delete.",
+      "title": "GitHub Now Blocks Anthropic OAuth Tokens at Push - but Only Where Push Protection Is Actually On",
+      "summary": "GitHub's December 26, 2026 secret-scanning changelog adds six new secret types: anthropic_oauth_access_token, anthropic_oauth_client_secret and anthropic_oauth_refresh_token, plus baseten_api_key, logicmonitor_scim_token and Stone Pagamentos' transactional_prd_api_key. The Anthropic three join push protection's default set, so where push protection is enabled, a commit containing one is blocked before it lands. Baseten keys found in a public repository are reported to Baseten through the secret-scanning partnership program so the key can be revoked or rotated; the changelog does not list Baseten, LogicMonitor or Stone among the new push-protection defaults, so for those the announced behavior is detection and alerting. Coverage is free for public repositories and available to organization-owned private and internal repositories with GitHub Secret Protection. Two limits decide whether this helps you: push protection must be enabled on the repository (the default is about which detectors block, not about turning the feature on), and detection of a secret already in history is a rotation event, not a cleanup event - deleting the file does not un-expose a token that was cloned, forked or scraped.",
+      "hook": "Yesterday's story was a token leaking out through an error message. Today's is the door it most often walks through on purpose: a commit. Agent setups are unusually good at producing exactly the credentials GitHub just learned to recognize - OAuth access tokens, refresh tokens and client secrets from wiring a coding agent to an Anthropic account, pasted into a config file, a .env that was not ignored, a test fixture, a docker-compose someone meant to scrub. Until December 26, GitHub's scanner could know Anthropic API keys and still wave an OAuth refresh token through, and a refresh token is the worse leak: it mints new access tokens long after you have forgotten the commit. Now those three types are blocked at push by default - with one asterisk big enough to drive a repo through. Blocked where push protection is enabled. If you have never checked that setting on the repos your agents push to, this update changes nothing for you yet, and checking takes two minutes.",
+      "takeaways": [
+        "New Dec 26: GitHub secret scanning detects Anthropic OAuth access tokens, refresh tokens and client secrets, Baseten API keys, LogicMonitor SCIM tokens and Stone Pagamentos Transactional PRD keys.",
+        "The three Anthropic OAuth types are in push protection's default set: where push protection is enabled, commits containing them are blocked before they land.",
+        "Baseten keys in public repos are reported to Baseten via the partnership program for revocation/rotation; Baseten, LogicMonitor and Stone are not listed as new push-protection defaults.",
+        "Free for public repositories; organization-owned private/internal repos need GitHub Secret Protection.",
+        "The asterisk: 'by default' describes the detector list, not your repo settings - if push protection is off, nothing is blocked.",
+        "A secret already in history is a rotate-first event: deleting the file or rewriting history does not un-expose a cloned or scraped token."
+      ],
+      "image": "img/github-secret-scanning-anthropic-oauth-push-protection.jpg",
+      "problem": "Secret scanning only catches formats it knows, and agent-era credentials have been arriving faster than detector lists. Anthropic API keys were covered, but the OAuth trio an agent integration actually handles - the access token, the long-lived refresh token behind it, and the client secret - were not in GitHub's announced set until now. That gap matters because of how these secrets leak: not through attacks, but through helpfulness. An agent writes a working config with the real token in it so the test passes. A human pastes a refresh token into a script to debug auth, commits the script, and plans to remove it later. A .env.example gets filled in with live values. Push protection is the control built for exactly this moment, because it acts before the secret reaches the remote, where clones, forks, mirrors and scrapers make exposure effectively permanent. But it has two failure modes people conflate: a detector that does not exist yet, which December 26 fixes for these six types, and a feature that was never enabled on the repository, which no changelog can fix for you. Private organization repos add a third: without Secret Protection, the coverage simply is not there, however good the detector list gets.",
+      "solution": "GitHub's December 26, 2026 changelog adds six detectors to secret scanning: anthropic_oauth_access_token, anthropic_oauth_client_secret and anthropic_oauth_refresh_token; baseten_api_key; logicmonitor_scim_token; and transactional_prd_api_key for Stone Pagamentos. User alerts fire when any of them is found in a repository. The Anthropic three also join the set push protection applies by default, so on a repository with push protection enabled, a push containing one is rejected with the secret identified, and the fix happens in the working tree instead of in incident response. Baseten gets the partner treatment: a Baseten API key found in a public repository is reported to Baseten through the secret-scanning partnership program so it can be revoked or rotated at the issuer, which is the only remedy that actually closes a public exposure. LogicMonitor SCIM tokens and Stone keys are announced as detection and user alerts; the changelog does not name them, or Baseten, among the new push-protection defaults, so do not assume a push containing one will be stopped. Pricing follows the usual split: free for public repositories, and available for organization-owned private and internal repositories with GitHub Secret Protection.",
+      "benefit": "For teams wiring agents to Anthropic accounts, this closes the most dangerous version of the most common leak. A blocked push is a thirty-second fix; a leaked refresh token is a credential that keeps working until someone notices and revokes it, and 'someone notices' is doing a lot of work in that sentence. The Baseten partner reporting is the other half of the value: for public repos, detection without issuer revocation just tells you faster that you are exposed, while reporting to the issuer can kill the key even if you never see the alert. There is also a quieter benefit in the audit this prompts. Checking push protection repo by repo surfaces the settings drift every growing team accumulates - the new repo created from a template without protections, the agent's sandbox repo nobody hardened, the private org repo assumed covered but outside the Secret Protection license. One pass fixes the setting and the assumption at the same time.",
+      "apply": "Four steps. First, verify push protection is enabled, not just available, on every repository agents or humans push to: repository Settings, Code security, secret scanning and push protection; for organization repos, check the org-level default so new repos inherit it instead of relying on whoever creates them. Second, confirm the license boundary: public repos are covered free, but organization-owned private and internal repos need GitHub Secret Protection - list which of your private repos actually have it, and treat the rest as unscanned until you decide otherwise. Third, look at existing secret-scanning alerts with fresh eyes for the six new types, especially anthropic_oauth_refresh_token; anything found in history gets rotated or revoked at the issuer first, then cleaned from the repo, in that order, because history rewriting does not recall clones. Fourth, reduce what there is to leak: keep OAuth tokens and client secrets in a credential store or environment injected at runtime, commit only placeholder examples, and make sure .env and agent config files carrying live values are gitignored before the first commit, not after the first alert. If a push gets blocked, treat the block as the system working: remove the secret, rotate it if it ever left your machine, and push the clean commit - do not reach for the bypass.",
+      "stats": [
+        {
+          "value": "6 new detectors",
+          "label": "Anthropic OAuth access/refresh tokens and client secrets, Baseten API keys, LogicMonitor SCIM tokens, Stone Pagamentos Transactional PRD keys (GitHub Changelog, Dec 26, 2026)"
+        },
+        {
+          "value": "3 blocked by default",
+          "label": "The Anthropic OAuth types join push protection's default set - blocked where push protection is enabled"
+        },
+        {
+          "value": "Partner reporting",
+          "label": "Baseten API keys found in public repos are reported to Baseten for revocation or rotation"
+        },
+        {
+          "value": "Free public / licensed private",
+          "label": "Free for public repositories; organization private/internal repos need GitHub Secret Protection"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What to check before you call it done",
+          "body": "First, the headline overpromises if you read it fast: 'blocked by default' means the three Anthropic detectors are in push protection's default set, not that push protection turned itself on in your repos - verify the setting per repository and at the org level. Second, only the Anthropic three are announced as push-protection defaults; Baseten, LogicMonitor and Stone are detection and alerting in this changelog, with Baseten additionally reported to the issuer from public repos, so a Baseten key in a private repo still depends on you seeing and acting on the alert. Third, detection is not remediation: a token already in history, a fork or a clone stays valid until revoked or rotated at Anthropic or Baseten, and deleting the file changes none of that. Fourth, the changelog does not state when historical rescans for the new types complete, so an empty alert list today is not proof a repo is clean. Fifth, this covers GitHub-hosted repos; mirrors, other forges and local-only agent workspaces need their own scanning. Facts are from GitHub's official December 26, 2026 changelog, read Dec 27, 2026; we have not tested a blocked push or an alert hands-on."
+        }
+      ],
+      "checklist": [
+        "Verify push protection is enabled on every repo agents push to, and set the org-level default so new repos inherit it.",
+        "List organization private/internal repos without GitHub Secret Protection; treat them as unscanned until covered.",
+        "Review secret-scanning alerts for the six new types, especially anthropic_oauth_refresh_token.",
+        "Rotate or revoke at the issuer first for anything found in history; clean the repo second.",
+        "Do not assume Baseten, LogicMonitor or Stone keys block at push - only the Anthropic three are announced defaults.",
+        "Keep OAuth tokens and client secrets in a credential store or runtime environment; commit placeholders only.",
+        "Gitignore .env and agent config files with live values before the first commit.",
+        "When a push is blocked, remove and rotate - do not use the bypass."
+      ],
+      "caveats": "Facts are from GitHub's official changelog post 'Secret scanning adds Anthropic and Baseten detectors' (December 26, 2026), read Dec 27, 2026. The changelog announces detector and push-protection-default changes; it does not report detection accuracy, false-positive rates, or a completion time for rescanning existing history, and none are claimed here. We have not tested a blocked push, an alert, or Baseten partner revocation hands-on.",
+      "source_name": "GitHub Changelog, 'Secret scanning adds Anthropic and Baseten detectors' (Dec 26, 2026), read Dec 27, 2026",
+      "source_url": "https://blog.github.com/changelog/2026-12-26-secret-scanning-adds-anthropic-and-baseten-detectors/"
+    },
+    {
       "slug": "mobaide-phone-steer-coding-agents",
       "date": "2026-12-26",
       "category": "Tools",
@@ -13156,5 +13215,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-26T08:22:00-06:00"
+  "generated_at": "2026-12-27T08:22:00-06:00"
 }
