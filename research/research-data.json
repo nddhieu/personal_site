@@ -1,6 +1,65 @@
 {
   "articles": [
     {
+      "slug": "qwen-code-0-34-managed-git",
+      "date": "2026-12-29",
+      "category": "Tools",
+      "kicker": "Qwen Code v0.34.0, published December 29, 2026 with no known breaking changes, is not a model release - it is plumbing. A standalone Managed Git engine in qwen serve previews, stages and commits reviewed changes; local Managed sessions export patches bound to a verified snapshot; lost MCP servers reconnect automatically and restore their tools; the ACP server gains session rewind; and a turn is capped at 1,000 tool calls by default. None of that makes the model smarter. All of it makes a long agent run recoverable, which is where real sessions actually die.",
+      "title": "Qwen Code 0.34: Managed Git, MCP Auto-Reconnect and a 1,000-Tool-Call Cap - the Plumbing Long Agent Runs Die Without",
+      "summary": "QwenLM published Qwen Code v0.34.0 on December 29, 2026, listing no known breaking changes. The release centers on agent-session infrastructure rather than model quality: a standalone Managed Git engine in qwen serve handles branch and remote changes and can preview, stage and commit reviewed changes, with scoped local Git plans, journaled Git operation outcomes and recovery evidence, and snapshot-bound patch export for verified READY worktrees in local Managed Agent sessions. Lost MCP servers now reconnect automatically in qwen serve and ACP sessions, restoring tools and resuming event subscriptions instead of silently leaving the agent tool-less. The Harness-backed ACP server adds session rewind, goal control, side questions, session recaps and background fork subagents, and sessions can move between linked daemons after verified delivery. Guardrails tighten too: a turn is capped at 1,000 tool calls by default, shell commands where the parser and bash disagree require approval in Ask Permissions and Plan mode, and every one-shot run ends with a result and its exit code. Desktop gains a native tray task center showing daemon status, active tasks and recent sessions, guarding active work before quit, stop or update.",
+      "hook": "Ask anyone who runs coding agents for hours what actually ends a session and it is rarely the model's intelligence. It is an MCP server that dropped twenty minutes ago and took its tools with it, silently. It is a worktree full of agent edits that nobody can cleanly separate from the edits that were already there. It is a turn that looped through tool calls until the budget or the patience ran out, with no clean point to rewind to. Qwen Code v0.34.0, out December 29, reads like a release written by people who have hit exactly those walls: reconnect the lost tool server and restore its subscriptions, bind the exported patch to the snapshot that was verified, journal what Git actually did so recovery has evidence, cap the turn, and let the session rewind instead of restart. The model did not change. The failure modes around it got engineered, and that is the part worth stealing whether or not you ever install Qwen Code.",
+      "takeaways": [
+        "Published Dec 29, 2026, no known breaking changes; the release is session plumbing, not a model or benchmark claim.",
+        "Standalone Managed Git engine in qwen serve: branch/remote changes, preview-stage-commit of reviewed changes, scoped Git plans, journaled outcomes and recovery evidence.",
+        "Snapshot-bound patch export for verified READY worktrees, plus read-only change inspection in local Managed sessions.",
+        "Lost MCP servers auto-reconnect in qwen serve and ACP sessions, restoring tools and resuming event subscriptions.",
+        "ACP server gains session rewind, goal control, side questions, recaps and background fork subagents; sessions move between linked daemons after verified delivery.",
+        "Guardrails: 1,000 tool calls per turn by default, parser-vs-bash shell disagreement needs approval, one-shot runs end with result and exit code."
+      ],
+      "image": "img/qwen-code-0-34-managed-git.jpg",
+      "problem": "Long agent runs fail at the seams, not the center. Tool servers are separate processes with separate lifetimes: an MCP server restarts, a socket drops, a laptop sleeps, and the agent keeps reasoning as if its tools still exist - or the session dies and takes an hour of context with it. Git is the other seam. An agent editing a real worktree mixes its changes with whatever was already uncommitted, and 'show me exactly what the agent changed, as a patch I can apply elsewhere' has no trustworthy answer unless the export is bound to a known snapshot; a diff taken against a moving tree proves little. Then there is runaway scope: a turn with no tool-call ceiling can burn budget in a loop that looks, from the outside, exactly like hard work. And when something does go wrong mid-session, most harnesses offer restart-from-scratch, discarding the good first half along with the bad turn. Each failure is mundane, and together they are why teams babysit agents instead of trusting them with long tasks.",
+      "solution": "Version 0.34.0 attacks each seam in the harness itself. For Git, qwen serve gains a standalone Managed Git engine for branch and remote changes, with preview, stage and commit of reviewed changes, scoped local Git plans covering index and ref operations, and journaling of Git operation outcomes and recovery evidence - so what happened to the repo is a record, not a reconstruction. Local Managed Agent sessions add read-only change inspection and snapshot-bound patch export for verified READY worktrees, meaning the patch you export is tied to the state that was checked. For tools, lost MCP servers reconnect automatically in both qwen serve and ACP sessions, restoring tools and resuming event subscriptions in place. For session control, the Harness-backed ACP server supports session rewind, goal control, side questions, session recaps and background fork subagents, and sessions can move between linked daemons after verified delivery rather than being pinned to one process. For runaway scope, a turn caps at 1,000 tool calls by default, shell commands where the parser and bash read the text differently require approval in Ask Permissions and Plan mode while Auto mode scans the full text for destructive commands, and one-shot runs end with an explicit result and exit code for scripts to check. Desktop adds a tray task center with daemon status, active tasks and recent sessions, and guards active work before quitting, stopping or updating.",
+      "benefit": "The benefit is recoverability, which compounds. Auto-reconnect turns the most common silent degradation - agent reasoning without its tools - into a non-event. Snapshot-bound patches make agent work portable and auditable: a reviewer can apply exactly what was verified, on another machine or into another branch, without trusting a diff against a tree that kept moving. Journaled Git outcomes give the next session, or the human cleaning up, evidence of what already happened instead of a mystery state. A default tool-call cap converts an unbounded cost risk into a bounded one you can raise deliberately. Session rewind changes the economics of a bad turn from 'lose the session' to 'step back and re-steer'. None of these require a better model, which is precisely the point: teams waiting on model quality while their harness loses tools, mixes diffs and restarts sessions are optimizing the wrong layer. This release is a checklist of that layer, shipped in a form you can copy even if your agents run elsewhere.",
+      "apply": "If you run Qwen Code, upgrade on one machine first despite the no-breaking-changes note, then test the seams deliberately: kill an MCP server mid-session in qwen serve or an ACP client and confirm tools and subscriptions return; make agent edits in a Managed session and export the snapshot-bound patch, then apply it to a clean checkout; try session rewind after a deliberately bad turn; and check where the 1,000-tool-call cap sits against your longest legitimate turns before raising it. If you build or operate a different harness, steal the pattern list: reconnect tool servers in place with subscription restore, never let an agent continue tool-less without saying so; bind patch export to a verified snapshot and journal every Git operation outcome; cap tool calls per turn by default with an explicit override; require approval when your shell parser and the real shell disagree on what a command says; end headless runs with a machine-checkable result and exit code; and guard quit/update while work is active. Each is small. Together they are the difference between an agent you supervise and one you can leave running.",
+      "stats": [
+        {
+          "value": "1,000 tool calls",
+          "label": "Default per-turn cap in v0.34.0 (#22857) - a bounded cost risk you raise deliberately, not an unbounded loop"
+        },
+        {
+          "value": "MCP auto-reconnect",
+          "label": "Lost MCP servers reconnect in qwen serve and ACP sessions, restoring tools and event subscriptions (#22461)"
+        },
+        {
+          "value": "Snapshot-bound patches",
+          "label": "Patch export tied to verified READY worktrees, with journaled Git outcomes and recovery evidence (#22802, #22803)"
+        },
+        {
+          "value": "No known breaking changes",
+          "label": "As listed in the official v0.34.0 release notes, published Dec 29, 2026"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What to check before you call it done",
+          "body": "First, scope: several headline features live in specific surfaces - the Managed Git engine in qwen serve, snapshot-bound export in local Managed Agent sessions, rewind in the Harness-backed ACP server - so a plain CLI user may see little change; check which surface you actually run. Second, 'no known breaking changes' is the project's own assessment in its release notes, not an independent guarantee; the release is large, so upgrade one machine and run your longest real task before rolling it out. Third, auto-reconnect restores tools and subscriptions, but the notes do not promise that a tool call in flight when the server dropped is replayed safely - assume in-flight work needs checking, especially anything with side effects. Fourth, the 1,000-tool-call cap is a default, and legitimate long turns may hit it; find the setting and set it from your own turn data rather than disabling it. Fifth, snapshot-bound export only covers verified READY worktrees, so unverified or dirty states still need your own discipline. Facts are from QwenLM's official Qwen Code v0.34.0 release notes on GitHub, read Dec 29, 2026; the notes publish no model benchmarks for this release and none are claimed here. We have not run v0.34.0."
+        }
+      ],
+      "checklist": [
+        "Upgrade one machine first, even with no known breaking changes listed; run your longest real task on it.",
+        "Kill an MCP server mid-session and confirm tools and event subscriptions actually return.",
+        "Export a snapshot-bound patch from a Managed session and apply it to a clean checkout.",
+        "Test session rewind after a deliberately bad turn instead of restarting.",
+        "Compare the 1,000-tool-call default cap against your longest legitimate turns before changing it.",
+        "Check which surface you run - qwen serve, ACP, Desktop or plain CLI - since features are surface-specific.",
+        "Verify in-flight tool calls after a reconnect; do not assume side effects replayed safely.",
+        "If you run another harness, copy the pattern: reconnect in place, journal Git outcomes, cap turns, rewind sessions."
+      ],
+      "caveats": "Facts are from QwenLM's official Qwen Code v0.34.0 release notes on GitHub (published December 29, 2026), read Dec 29, 2026. Feature descriptions are the project's own; no independent test of v0.34.0 was available and we have not run it. The release notes publish no model or agent benchmark scores, and none are claimed here.",
+      "source_name": "QwenLM, Qwen Code v0.34.0 release notes on GitHub (Dec 29, 2026), read Dec 29, 2026",
+      "source_url": "https://github.com/QwenLM/qwen-code/releases/"
+    },
+    {
       "slug": "blood-browser-26mb-headless",
       "date": "2026-12-28",
       "category": "Tools",
@@ -13712,5 +13771,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-28T08:22:00-06:00"
+  "generated_at": "2026-12-29T08:22:00-06:00"
 }
