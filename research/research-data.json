@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "sash-windows-agent-verification",
+      "date": "2026-12-29",
+      "category": "Tools",
+      "kicker": "Windows agents, verified",
+      "title": "Sash: The Windows Tool That Remembers Your Search So an Agent Can Prove a Rename Is Really Done",
+      "summary": "The verdict: Sash is the most directly useful Windows agent tool we have seen in a while, because it attacks the failures that actually waste turns — mangled PowerShell arguments, lost command output, legacy encodings, and a rename that reports zero matches while one file was never read. It is MIT-licensed Rust at version 1.0.0, and its read-only MCP server cannot run commands at all. The catch is equally plain: Windows x64 only, unsigned binaries, and the headline evaluation is the author's own.",
+      "hook": "Zero matches means nothing if one file was never read. Sash checks.",
+      "takeaways": [
+        "Sash preserves complex arguments intact, saves command output for later inspection without rerunning, and searches legacy encodings while mapping matches back to byte ranges.",
+        "Its verify step replays the original search with the original selection and decoders, so an unreadable file turns an apparent zero into an honest unknown instead of a false pass.",
+        "In the author's evaluation the agent with Sash completed 162 of 180 runs correctly at 47.98 seconds per correct result — promising, self-reported, and worth a scratch-repo trial before trust."
+      ],
+      "image": "img/sash-windows-agent-verification.jpg",
+      "problem": "Coding agents on Windows fail in ways that have nothing to do with intelligence. A shell rewrites an argument that contained empty strings, embedded quotes or a trailing backslash, and the program receives something different from what the agent sent. A test run fails, the output scrolls past a truncation limit, and the only way to see the error is to run the command again — sometimes a write you must never repeat just to recover its log. A search across files in a legacy codepage silently skips or garbles matches. And after a rename, a fresh search returning zero matches proves very little: it may have searched a different selection, with different decoders, and quietly not read one file at all. Each of these costs turns, and the last one costs correctness while looking like success.",
+      "solution": "Sash, an MIT-licensed Rust tool for Windows x64 now at version 1.0.0, is built around remembering the question. Its command runner accepts an argument array through JSON when the shell would rewrite it, captures stdout and stderr separately, and saves the output so a failure can be inspected later by run ID — reading a byte range or searching the saved log instead of rerunning. Its search is encoding-aware: legacy codepages are decoded, matches are mapped back to byte ranges in the original file, and untouched spans, byte-order marks and mixed line endings are preserved. Most importantly, verify replays the original search — same selection, same decoders — and reports passed, failed or unknown, with unread files named rather than hidden. The MCP server exposes only four read-only tools, sash_find, sash_show, sash_read and sash_verify; it cannot run commands or launch the optional writer, which sits behind a separate approval boundary.",
+      "benefit": "For a team whose Windows machine is where agents actually build, this converts four recurring hazards into deterministic checks. Argument handoff stops being a quoting lottery. A failed run becomes evidence you can re-read, which matters when rerunning is expensive or unsafe. Encoding stops being a source of silent mojibake and missed matches. And a rename gains a verdict with coverage attached: files without hits still count toward coverage, and a gap downgrades the answer to unknown until it is resolved. None of this needs a model call, so the check is the same every time and cheap enough to run on every edit.",
+      "apply": "Trial it read-only first, on one real rename or search task in a scratch repository, and compare missed-file and encoding behaviour against your current PowerShell and ripgrep flow. Verify the ZIP checksum before anything touches a real workspace, because the executables are unsigned. Connect the MCP server with one authorized workspace and the host sandbox left enabled, keep its state outside the checkout, and only consider the optional writer after the read-only verdicts have earned trust on your own files.",
+      "stats": [
+        {
+          "value": "162/180",
+          "label": "Runs completed correctly with Sash in the author's evaluation"
+        },
+        {
+          "value": "47.98 s",
+          "label": "Per correct result, 62.11% less time than the fastest alternative measured"
+        },
+        {
+          "value": "4",
+          "label": "Read-only MCP tools — find, show, read, verify; no command execution"
+        },
+        {
+          "value": "57",
+          "label": "Separate checks the version 1.0.0 Windows ZIP passed, per the project"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How verify differs from searching again",
+          "body": "The project's own framing is the clearest: a shell can run a second search, but Sash remembers the question. When you search before an edit, Sash saves that search — the selection of files, the decoders applied to each, the hits and the gaps. After editing in your own editor, verify with the original ID asks whether the old name is absent under exactly those conditions. The verdict is three-valued for a reason. Passed means the old name is absent in the covered selection. Failed means at least one match survived. Unknown means coverage had gaps — an unreadable file, for instance — so absence cannot be claimed yet. That third state is the whole point: most tools collapse unknown into a reassuring zero."
+        },
+        {
+          "heading": "Arguments, output and encodings",
+          "body": "Three smaller mechanisms do the daily work. First, argument handoff: when a command needs an empty argument, embedded quotes or a trailing backslash, Sash can pass an argument array through JSON so the shell never rewrites it, and you can check what the program actually received. Second, reusable output: stdout and stderr are captured separately and stored, truncation stays visible, and a later step can read a byte range or search the saved log by run ID — the documentation explicitly warns never to repeat a write just to recover its log. Third, encoding-aware search: a file in a legacy encoding such as GBK can be searched with an explicit override, matches map back to byte ranges, and an exact replacement can be verified against expected bytes and digests, including staged entries, so a text check is backed by byte evidence."
+        },
+        {
+          "heading": "The evaluation, read honestly",
+          "body": "The headline numbers come from the author's own study. Across all tasks, the agent with Sash completed 162 of 180 runs correctly, at 47.98 seconds per correct result, which the project reports as 62.11% less time than LocalForge, the fastest alternative on that measure; native Windows tooling managed 36 of 180. Timing includes failed attempts, model responses, network time and tool calls, so it measures the whole loop, not the binary alone. The project is unusually candid about limits: host approval rules blocked requests unevenly, especially on native Windows, and two alternatives each passed a few more cases in particular categories. Read it as a strong reason to trial, not as an independent benchmark — nobody else has reproduced it yet."
+        },
+        {
+          "heading": "The read-only boundary is the design",
+          "body": "Many agent tools widen what an agent can do; Sash's MCP server deliberately narrows it. The four exposed tools can find, show, read and verify — they cannot run commands and cannot launch the optional Windows writer. Writing lives behind a separate approval boundary, with proposed edits reviewable before anything is applied. That split maps well onto how careful teams already work: let the agent gather evidence freely, keep mutation gated, and make the post-edit verdict a deterministic replay rather than the agent's own summary. The project also warns that paths, snippets and logs can contain secrets, and advises keeping state outside the checkout — saved output is evidence, and evidence needs handling."
+        },
+        {
+          "heading": "Installation and trust reality",
+          "body": "Sash installs on Windows x64 through Scoop using the project's own bucket, or manually from a Windows x64 ZIP with published SHA256 sums. The executables are unsigned, which is exactly why the checksum step is not optional ceremony: verify the pair before running it, and treat a mismatch as a stop. Version 1.0.0 shipped with the same Rust source as the timed 0.38.1 build, and the project says its ZIP passed 57 separate checks. It is a young, single-maintainer-led project, so the sensible posture is the usual one for new tooling with file access: scratch repository first, read-only mode, one authorized workspace, sandbox on."
+        },
+        {
+          "heading": "A phased trial that proves something",
+          "body": "Phase 0: install in a disposable checkout, verify the checksum, and run the project's rename example to see the unknown verdict with your own eyes. Phase 1: pick one real rename involving a legacy-encoded or mixed-line-ending file, and compare Sash's coverage report against your current search flow — count what each one misses. Phase 2: connect the read-only MCP server to one agent workflow and require a verify verdict before any rename is called done. Phase 3: only after the verdicts stay boring and correct, evaluate the writer behind its approval boundary. Each phase produces evidence; none requires trusting the evaluation table."
+        }
+      ],
+      "checklist": [
+        "Verify the ZIP checksum before running anything — the executables are unsigned.",
+        "Run the rename example in a disposable checkout and watch an unreadable file produce unknown, not zero.",
+        "Compare one real rename, including a legacy-encoded file, against your PowerShell and ripgrep flow.",
+        "Connect the read-only MCP server with one authorized workspace, sandbox on, state outside the checkout.",
+        "Require a passed verify verdict before calling any agent rename done."
+      ],
+      "caveats": "We have not run Sash ourselves. The 162-of-180 result and the time savings are the author's own evaluation, with uneven host approval blocking that the project itself flags; no independent reproduction exists yet. It is Windows x64 only, the binaries are unsigned so checksum verification is mandatory, and a passed verify proves absence in the covered selection — the project itself notes a text check alone cannot prove behaviour, so tests still have to run.",
+      "source_name": "Sash on GitHub",
+      "source_url": "https://github.com/Fanglei-Liu/Sash"
+    },
+    {
+      "slug": "mobius-1-flash-decision-model",
+      "date": "2026-12-29",
+      "category": "Models",
+      "kicker": "Decisions, not generations",
+      "title": "MOBIUS-1 Flash: A 9.2 GiB Open-Weight Model That Answers Typed Questions Instead of Writing Text",
+      "summary": "The verdict: MOBIUS-1 Flash is interesting not as another chatbot but as a decision layer — give it text, an image, a PDF or a video plus structured questions, and it returns typed answers with probabilities in one shared read, generating no text at all. The FP8 weights are 9.2 GiB and fit a 16 GB graphics card, under an Apache-2.0 license. The numbers are the maker's own and the speed was timed on a data-centre GPU, so this is a bake-off candidate, not a drop-in.",
+      "hook": "Half your agent turns are classification. This model only classifies.",
+      "takeaways": [
+        "MOBIUS-1 Flash takes text, image, PDF or video plus structured questions and returns typed answers with probabilities — choice, yes/no, score, extract, verify, relation and more — in one shared read.",
+        "The FP8 build is 9.2 GiB, fits a 16 GB card with its extensions loaded, and is Apache-2.0; the maker reports 92.8% on its Decision Bench, 994 of 1,071 in its own run.",
+        "Native support in vLLM, SGLang, Ollama, llama.cpp and Transformers is still listed as next, so today it means their runtime or trust_remote_code — read the code first."
+      ],
+      "image": "img/mobius-1-flash-decision-model.jpg",
+      "problem": "A large share of agent work is not writing at all. Route this task to the right builder. Is this claim verified by the source? Does this pull request need human approval? Which team owns this ticket? Is the customer upset? Today those questions are usually answered by a full language-model generation: prompt in, prose out, then parse the prose back into a decision, paying generation prices and latency for what is fundamentally classification. Worse, the answer arrives without a calibrated probability, so the system cannot tell a confident routing from a coin flip, and every question about the same document pays to read it again.",
+      "solution": "MOBIUS-1 Flash, from the vLLM Semantic Router team, is an open-weight decision model that generates no text. You give it a state — text, an image, a video or a PDF — plus a set of structured questions, and it returns typed answers with probabilities in one shared read: choice among named options, yes/no as a probability, score, extract, span, verify, relation, box and track. The example on the model card asks two questions about one customer message and gets back a routing choice with per-option probabilities and an upset probability, in a single call. The FP8 build's weights are 9.2 GiB across language and vision, fit a 16 GB graphics card with all six extensions loaded at 11.8 GiB together, and the license is Apache-2.0, so self-hosting for private text is a real option.",
+      "benefit": "A local decision layer changes the economics of agent plumbing. Routing, triage, approval gating and claim verification stop competing for the same generation budget as the actual work, and they gain the one thing prose answers lack: a probability you can threshold. High-confidence decisions proceed automatically; low-confidence ones escalate to a bigger model or a human, which is where expensive attention belongs. Because many questions share one read of the state, asking ten things about a document stops costing ten document reads. For a team running agents all day, that is the difference between classification as a tax and classification as infrastructure.",
+      "apply": "Do not adopt on the model card. Build an offline bake-off from decisions you have already labelled — a few hundred routing, approval and verification cases with known answers — and run MOBIUS-1 Flash against your current free-tier or local LLM calls on accuracy, latency on your actual GPU, and tokens saved. Read the remote code before running it, keep private text on your own hardware, and set escalation thresholds from the bake-off's confidence distribution rather than from hope. Promote it per decision type, starting with the one where it demonstrably matches.",
+      "stats": [
+        {
+          "value": "9.2 GiB",
+          "label": "FP8 weights, language and vision; fits a 16 GB card with extensions at 11.8 GiB"
+        },
+        {
+          "value": "92.8%",
+          "label": "Decision Bench, 994 of 1,071 in the maker's own run"
+        },
+        {
+          "value": "64 in 222 ms",
+          "label": "Answers about one text, timed on an AMD Instinct MI325X data-centre GPU"
+        },
+        {
+          "value": "99/100",
+          "label": "How often FP8 answers as the BF16 build does, on 49,971 of the maker's questions"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How asking works",
+          "body": "The interface is a state plus a dictionary of questions. Each question declares its type and instructions; a choice question also names its criteria, so the model picks among your options rather than inventing its own. The response mirrors the questions with typed fields: a choice with a confidence and a probability per option, a yes/no as a single probability of yes. That shape is the point — downstream code consumes fields and thresholds, not paragraphs. Pictures, PDFs, video and the six extensions go through the same call, so a screenshot, a contract and a support message are all just states to be questioned. Serving runs through the vLLM Semantic Router runtime with a decisions endpoint; a simpler Transformers path exists for trying it, gated behind trust_remote_code."
+        },
+        {
+          "heading": "The numbers, with their context attached",
+          "body": "Three figures matter and each carries a qualifier. Decision Bench accuracy is 92.8%, 994 of 1,071, explicitly in the maker's own run — a self-reported benchmark on their own bench. The FP8 build answers the same as the full-precision BF16 build 99 times out of 100 across 49,971 of their questions, which speaks to quantization loss rather than correctness. And 64 answers about one text in 222 milliseconds was timed on an AMD Instinct MI325X, a data-centre GPU; a desktop card will not reproduce that number, and the card does not claim it will. None of this makes the model uninteresting — it makes the bake-off on your hardware and your labels the actual evidence."
+        },
+        {
+          "heading": "Where a decision layer fits an agent team",
+          "body": "Fit: task routing between builders, approval gating where a probability can decide auto-proceed versus escalate, verifying whether a claim is supported by a source, triaging incoming messages, and extracting typed fields from documents. Each is a question with a small answer space, asked constantly, currently paid for in generations. Not fit: anything that needs reasoning traces, drafting, or open-ended judgment — the model returns answers, not arguments, so a human still needs the why from somewhere else. The honest architecture is a funnel: the decision model handles the confident bulk, a generative model or a person handles the uncertain tail, and the threshold between them is measured, not guessed."
+        },
+        {
+          "heading": "Compared honestly with the alternatives",
+          "body": "A prompted LLM can answer the same questions today, with reasoning attached, but at generation cost, generation latency, and with confidence you have to beg for in prose. A small classifier you train yourself is cheaper still and fully yours, but needs labelled data per task and a retraining story per change. A hosted decision API removes the hardware question but sends your text to someone else — and for this model the free hosted option's logging makes it unsuitable for private material, which is precisely the material routing and approval decisions contain. MOBIUS-1 Flash's seat is the middle: open weights you can self-host, many question types in one model, probabilities included — at the price of new-model maturity risk."
+        },
+        {
+          "heading": "Maturity and integration reality",
+          "body": "The model card is explicit that native support in vLLM, SGLang, Ollama, llama.cpp and Transformers is next, not now. Today the paths are the project's own serving runtime or loading with trust_remote_code, which executes code from the model repository — acceptable after reading it, never acceptable blind. There is no independent benchmark yet, and the architecture, with its looping layers and extensions, is the maker's design rather than a standard shape your existing tooling already understands. Apache-2.0 licensing removes the legal friction; the engineering friction is integration and trust, and both are priced into a careful trial."
+        },
+        {
+          "heading": "A bake-off that settles it",
+          "body": "Phase 0: assemble 200 already-labelled team decisions — routing, approval, verification — with the state text each was based on. Phase 1: read the remote code, self-host the FP8 build on your own GPU, and score accuracy against your current approach, with latency measured on your card. Phase 2: examine the confidence distribution on errors; a useful decision layer is wrong rarely and unsure when wrong, so set the escalation threshold where errors concentrate. Phase 3: wire the winning decision type into one workflow behind that threshold, log every escalation, and expand only where the logs stay boring."
+        }
+      ],
+      "checklist": [
+        "Assemble 200 labelled routing, approval or verification decisions as the test set.",
+        "Read the remote code before any trust_remote_code load; keep private text self-hosted.",
+        "Score accuracy and latency on your actual GPU against your current LLM calls.",
+        "Set the escalation threshold from where its errors concentrate, not from the headline accuracy.",
+        "Promote one decision type at a time, logging every low-confidence escalation."
+      ],
+      "caveats": "We have not run MOBIUS-1 Flash ourselves. Every figure here is the maker's: the 92.8% Decision Bench result is their own run on their own bench, the 222-millisecond timing is from a data-centre MI325X rather than a desktop card, and no independent benchmark exists yet. Native runtime support is still forthcoming, so integration today means their runtime or reviewed remote code.",
+      "source_name": "MOBIUS-1 Flash FP8 on Hugging Face",
+      "source_url": "https://huggingface.co/vllm-sr/mobius-1-flash-FP8"
+    },
+    {
+      "slug": "youtube-monetization-sprint-planner-opportunity",
+      "date": "2026-12-29",
+      "category": "Opportunities",
+      "kicker": "Sell the sprint, not the checker",
+      "title": "Opportunity: YouTube's Monetization Bar Doubles on February 1 — Near-Threshold Channels Need a Deadline Sprint Planner",
+      "summary": "The verdict: from February 1, 2027, new YouTube Partner Program applicants need 8,000 watch hours instead of 4,000, or 20 million Shorts views instead of 10 million — and review takes about a month, with no word on how applications still in review that day are judged. Existing tools tell creators where they stand today; none compute the pace required net of expiring hours, the apply-by date that protects the old bar, or a plan built from the channel's own back catalog. That planner is a ship-fast product with a five-week window.",
+      "hook": "The bar doubles February 1. Creators need pace math, not a checker.",
+      "takeaways": [
+        "From February 1, 2027 the entry bar doubles to 1,000 subscribers plus 8,000 watch hours in 365 days, or 20 million Shorts views in 90 days; existing partners must accept updated terms by January 31 or those features stop paying.",
+        "Review typically takes about a month and YouTube has not said how applications still in review on February 1 are judged, so the real deadline is weeks earlier than it looks.",
+        "A sprint planner — gap math net of expiring hours, daily pace, apply-by date, terms checklist, back-catalog plan — could charge a proposed $29 for the sprint, then $9 a month for the ongoing Shorts threshold monitor."
+      ],
+      "image": "img/youtube-monetization-sprint-planner-opportunity.jpg",
+      "problem": "Small creators close to Partner Program entry are about to have the finish line moved. Until January 31, 2027, a new channel needs 1,000 subscribers plus 4,000 watch hours in the last 365 days, or 10 million Shorts views in the last 90 days. From February 1 the same entry costs 8,000 hours or 20 million Shorts views. Channels already in the program keep their place, but they must accept updated terms by January 31 or the covered features stop paying until they do, and Shorts only earn while the channel holds 10 million qualified Shorts views in the trailing 90 days. The trap is timing: YouTube typically replies to an application in about a month and has not said whether an application still in review on February 1 is judged under the old bar or the new one. Meanwhile watch hours are a rolling window — hours earned a year ago expire — so a creator can be running hard and still losing ground without knowing it.",
+      "solution": "What exists today is eligibility checkers: enter your numbers, learn where you stand. What does not exist is a deadline sprint planner. Feed it a YouTube Studio export — no OAuth needed for a first version — and it computes the gap properly: required watch hours per day net of the hours expiring from the rolling 365-day window, the daily Shorts pace against the 90-day window, and the apply-by date that gives review time to finish before February 1 under the cautious reading. For existing partners it audits which terms modules — Watch Page, Shorts, Commerce Product where relevant — are still unaccepted before January 31. Then it turns the channel's own back catalog into a 30-day plan: which videos to promote, which Shorts to expand into long-form, what to publish when, aimed at qualified hours rather than raw views.",
+      "benefit": "The customer is not buying information about the rule change; that is free and everywhere. They are buying a pace and a plan for the five weeks when both still matter. A creator at 3,200 hours who learns they need a specific number of qualified hours per day, which old videos can plausibly supply them, and the date by which they must apply, has something actionable that a checker never gave them. After February 1 the same engine becomes a monitor for the permanent new reality: Shorts partners need 10 million qualified views per trailing 90 days to be paid at all, which is a rolling threshold worth watching every month, not a one-time deadline.",
+      "apply": "Build the smallest version that proves willingness to pay before the window closes: an export-in, plan-out tool with expiry-aware gap math, a daily pace target, an apply-by date and the terms-module checklist, plus a catalog plan generated from the creator's own video list. Charge a proposed $29 one-time for the January sprint, then a proposed $9 a month for the Shorts threshold monitor after February 1. Keep every promise honest: qualified hours only, no fake-engagement tactics, no guarantee of acceptance. If it cannot ship in time for creators to act, skip it — a planner that arrives after the apply-by date is a checker with better marketing.",
+      "stats": [
+        {
+          "value": "8,000",
+          "label": "Watch hours in 365 days required from Feb 1, 2027, up from 4,000"
+        },
+        {
+          "value": "20M",
+          "label": "Shorts views in 90 days as the alternative entry, up from 10M"
+        },
+        {
+          "value": "Jan 31",
+          "label": "Deadline for existing partners to accept updated terms before pay pauses"
+        },
+        {
+          "value": "~1 month",
+          "label": "Typical application review time — the hidden earlier deadline"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Who hurts, concretely",
+          "body": "Two groups, on different clocks. Near-threshold creators — a few thousand hours or several million Shorts views in — face a doubled bar and an ambiguous review boundary; for them the difference between applying in late December and late January may be the difference between the old bar and the new one. Existing partners face quieter risks: unaccepted terms modules that pause earnings from February 1, and a Shorts income stream that now switches off below 10 million qualified views in 90 days and back on above it. Both groups share the same blind spot: rolling windows. A static snapshot of today's hours says nothing about next month, because the oldest hours keep falling out of the window."
+        },
+        {
+          "heading": "Why a checker is not enough",
+          "body": "Checkers answer a yes-or-no question about today. The sprint question is dynamic: given hours expiring on known dates, what daily pace reaches 4,000 qualified hours by an apply-by date that protects the old bar, and is that pace plausible from this catalog? The arithmetic is not hard, but nobody is doing it for creators — the tools found in research report current standing and explain the new rules, then stop. The gap between standing and pace is exactly where a paid product lives, because pace is what a creator can act on tomorrow morning. The terms-module audit and the Shorts threshold monitor extend the same logic to partners who are already in."
+        },
+        {
+          "heading": "What the planner actually does",
+          "body": "Four parts. Expiry-aware gap math: from a Studio export, model the rolling 365-day and 90-day windows day by day, so the required pace accounts for hours and views ageing out. An apply-by date: work backward from February 1 by the roughly one-month review time, under the cautious assumption that in-review applications might face the new bar, and say plainly that YouTube has not confirmed either way. A terms checklist: which updated modules remain unaccepted, with the January 31 consequence attached. And a catalog plan: rank existing videos by watch-hour potential, flag Shorts worth expanding into long-form, and sequence promotion and publishing across the sprint. The first two parts alone justify the sprint price; the catalog plan is what makes it feel like coaching rather than arithmetic."
+        },
+        {
+          "heading": "Pricing against a deadline",
+          "body": "Deadline products can charge for urgency honestly when the math is real. A proposed $29 one-time sprint fee is small against months of earlier monetization for a channel that makes the old bar, and trivial against the cost of missing it by a week. The proposed $9 monthly monitor afterwards matches the permanent structure of the new rules: the 10-million-in-90-days Shorts threshold never goes away, so neither does the need to watch the rolling window. Both figures are our proposal to test, not observed market prices. The validation is brutal and fast: if near-threshold creators will not pay for pace math in the next two weeks, they never will, and the window itself gives the answer."
+        },
+        {
+          "heading": "The honest risks",
+          "body": "The window closes in about five weeks, so this is ship-fast-or-skip; a polished February launch misses the sprint entirely and lands as a monitor only. YouTube may clarify the in-review question at any time, which could soften the urgency overnight — the planner must present the cautious reading as caution, not fact. Qualified hours are the only currency: bot views, unedited clips and advertiser-unfriendly content do not count, so the product must never drift into engagement schemes or acceptance guarantees. And an export-based first version depends on creators exporting correctly, which makes the import flow part of the product, not an afterthought."
+        },
+        {
+          "heading": "A phased path inside the window",
+          "body": "Phase 0, this week: the expiry-aware pace calculator and apply-by date from a Studio export, sold manually to a handful of near-threshold creators to test the $29 price. Phase 1: the terms-module checklist for existing partners and the catalog plan, while the sprint still has weeks to run. Phase 2, from February 1: convert sprint buyers to the Shorts threshold monitor at the proposed $9 a month, watching the rolling 90-day window and warning before pay switches off. Each phase sells before the next is built, and the deadline that makes the product urgent also forces the discipline to keep it small."
+        }
+      ],
+      "checklist": [
+        "Build expiry-aware gap math from a Studio export — pace net of hours ageing out of the window.",
+        "Compute the apply-by date from the roughly one-month review time, labelled as the cautious reading.",
+        "Add the terms-module checklist for existing partners ahead of the January 31 deadline.",
+        "Generate the 30-day catalog plan: promote, expand Shorts to long-form, publish in sequence.",
+        "Test the proposed $29 sprint price with near-threshold creators this week, or skip the build."
+      ],
+      "caveats": "The rule figures come from a checker that read YouTube Help on December 23 and 25, 2026, cross-checked against YouTube's own pages as cited there; we have not independently confirmed them with YouTube, and YouTube has not said how applications in review on February 1 will be judged. The $29 and $9 figures are proposed pricing, not market data, and willingness to pay is untested. Nothing here guarantees acceptance — only qualified hours and views count.",
+      "source_name": "Wizelp YouTube monetization checker",
+      "source_url": "https://wizelp.io/learn/youtube-monetization-requirements-2027"
+    },
+    {
       "slug": "qwen-code-0-34-managed-git",
       "date": "2026-12-29",
       "category": "Tools",
