@@ -1,6 +1,225 @@
 {
   "articles": [
     {
+      "slug": "funes-agent-session-memory",
+      "date": "2026-12-30",
+      "category": "Tools",
+      "kicker": "Agent memory with receipts",
+      "title": "funes: Hugging Face's Memory Layer Recalls What Your Agents Actually Said — With the Receipts Attached",
+      "summary": "The verdict: funes is the missing raw-recall tier under curated agent memory. Instead of asking a model to summarise your past sessions into notes that quietly lose the reasoning, this Apache-2.0 Rust tool from Hugging Face indexes the transcripts themselves deterministically — no language model at ingest — and returns the original passage with its session and turn provenance. Any agent can recall from one shared memory, and that memory can be published as a private dataset so another machine or teammate recalls from the same past. The catches are real: it is append-only, transcripts can contain pasted secrets, and it phones home an anonymous install id unless you turn that off.",
+      "hook": "Summaries forget the reasoning. funes keeps the transcript.",
+      "takeaways": [
+        "funes indexes past Claude Code, Codex, pi and Hermes sessions with a deterministic pipeline — parse, chunk, embed locally, store in Lance — so ingest costs no model calls and cannot hallucinate a summary.",
+        "Recall fuses vector search, BM25 keyword search, cross-encoder reranking and recency, then returns the original passage showing which agent and session it came from.",
+        "Memory is publishable as a Hugging Face dataset, private by default, behind an always-on secrets gate — but append-only storage and pasted secrets in transcripts mean local-only is the right first trial."
+      ],
+      "image": "img/funes-agent-session-memory.jpg",
+      "problem": "Every multi-agent team hits the same wall. Decisions get made in one session — why this embedding model, why that design was rejected, what the benchmark actually said — and a week later a different agent re-derives the whole question because the reasoning lived in a transcript nobody can search. Curated memory files help, but curation is lossy by design: someone decides what mattered, compresses it to a line, and the rationale, the dead ends and the exact numbers fall away. When the summary and reality disagree, there is nothing to check against. The alternative most teams live with is worse: grep through raw session logs by hand, or just redo the work and hope the second answer matches the first.",
+      "solution": "funes, an Apache-2.0 Rust tool from Hugging Face, treats the transcripts themselves as the memory. Adding an agent indexes its past sessions and keeps the index current at every turn through hooks, so capture happens without anyone remembering to save notes. The pipeline is deterministic: each session is parsed into a generic turn-and-block shape, chunked, written to a local Lance dataset and embedded with a pinned local model. No generative model runs at ingest, so nothing gets paraphrased, softened or invented on the way in. Recall then combines vector similarity with BM25 keyword matching, reranks the pool with a cross-encoder, weights for recency, and hands back the original passages — each hit showing which agent it came from, with commands to drill into the full turn. A read-only MCP server exposes recall and its companion tools to other agents, so the memory is shared rather than siloed per tool.",
+      "benefit": "The benefit is provenance instead of vibes. When an agent recalls a past decision, it can cite the session it came from, and a human can open that turn and check the claim in context — the same discipline as a citation in research. Because every added agent indexes into one memory, switching tools stops meaning starting over: start a task in one agent, pick it up in another next week, and the second recalls the entire history, not just its own sessions. And because the memory is a dataset, it can travel: publish it to the Hub as a private dataset and another machine, or a teammate, recalls from exactly the same past with one flag. For a team running several builders in parallel, that turns 'who decided this and why' from archaeology into a query.",
+      "apply": "Trial it local-only first, on one machine, with copied transcripts rather than live session directories. Pin the binary and verify its checksum instead of piping an installer script into a shell. Set the no-telemetry environment variable before the first run if the install id bothers you — the project documents exactly what it sends and how to stop it. Then measure it honestly: write thirty fixed recall questions whose answers you already know from past sessions, and compare funes against your current memory search on accuracy, tokens returned and latency. Only if it wins that test should it graduate to indexing live sessions — and publishing to the Hub should wait until you have audited what your transcripts actually contain.",
+      "stats": [
+        {
+          "value": "0",
+          "label": "Language-model calls at ingest — parsing, chunking and embedding are deterministic and local"
+        },
+        {
+          "value": "4 signals",
+          "label": "Recall fuses vector search, BM25, cross-encoder reranking and recency"
+        },
+        {
+          "value": "Private",
+          "label": "Dataset repositories funes creates are private by default; public is a deliberate change"
+        },
+        {
+          "value": "Append-only",
+          "label": "Memory never rewrites history — edits to old sessions do not replace what was indexed"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How the pipeline actually works",
+          "body": "Both halves of funes are one deterministic loop: index what you have done, recall it when it matters, then index what you just did so it is recallable next time. Integrations convert each agent's transcripts into a shared turns format; from there the pipeline is uniform. Sources are parsed, chunked, embedded with a pinned local model and stored in Lance with the raw text retained in every row, which is why the memory is a disposable derived artifact — if you want a different embedding model, you rebuild from the transcripts rather than migrating vectors. Each memory names its embedding model, and funes refuses to push one model's vectors into another model's memory, a small guard that prevents a whole class of silent corruption. Subagent transcripts are indexed too, so delegated work is not a blind spot."
+        },
+        {
+          "heading": "Recall that shows its work",
+          "body": "The output is shaped for agents, not people: ranked passages with provenance, plus a get command that reassembles any cited turn in full. That shape matters. A summary-style memory returns an assertion you must trust; funes returns evidence you can verify, and the agent answering you can name the sessions it drew from. The project demonstrates this by letting you query its own published memory — asking why funes is append-only recalls the relevant sessions and a borrowed coding agent answers grounded in them, naming its sources, with nothing installed. For a human who wants an answer rather than passages, the ask command borrows an agent for one question. The read tools — recall, get, scan, sessions, sketch, status — cover literal search, session listing and digests alongside semantic recall."
+        },
+        {
+          "heading": "Compared honestly: curated notes, RAG, funes",
+          "body": "Curated memory files fit as the always-loaded layer: small, deliberate, every-chat facts. They do not fit as the only record, because compression destroys rationale. A home-grown RAG index over your documents fits for reference material you wrote to be read. It fits less well for transcripts, which are messy, tool-shaped and full of near-duplicate turns. funes fits the raw tier underneath both: everything the agents actually said, searchable with provenance, at the cost of storing and indexing a lot of noise. The risk column is shared across all three but sharpest here — whatever was pasted into a session, including credentials, becomes part of the record. The honest architecture is layered: curated notes on top, funes underneath for evidence, and neither pretending to be the other."
+        },
+        {
+          "heading": "The secrets problem, taken seriously",
+          "body": "Transcripts are where secrets leak: a token pasted to debug a connection, a password in a command, a private key in an error message. funes guards publishing with an always-on gate that redacts credentials from what it publishes and holds back what it cannot redact, and dataset repos it creates are private by default. That is a fail-closed posture, and it is the right default. But a gate is a filter, not a guarantee, and it only guards the publish path — the local index still contains whatever the transcripts contained, searchable by any agent with recall access. Treat the memory with the same care as the transcripts themselves: local-only until audited, private if published, and never public without reading what is in it. The scrub command exists for a reason; learn it before you need it."
+        },
+        {
+          "heading": "Telemetry and the append-only trade",
+          "body": "Two design choices deserve eyes-open acceptance. First, funes identifies itself to the Hub: requests carry its version, operating system and an anonymous install id — a random UUID created on first run, not derived from hostname, user, hardware or account, sent nowhere but the Hub so the project can count installs, including local-only ones. The documentation is explicit about this and gives the opt-out variables, which is how telemetry should be handled, but local-only users should know their install still counts unless they opt out. Second, append-only means no clean takes: rehearse a demo three times and all three rehearsals are in memory, timestamps and all. For audit-grade recall that is a feature. For a memory you want to tidy, it is a permanent constraint."
+        },
+        {
+          "heading": "A phased trial that proves or kills it",
+          "body": "Phase 0, one machine: install a pinned, checksum-verified binary, disable telemetry, index copies of past transcripts, and run the thirty-question recall test against your current setup. The pass bar is concrete — better accuracy on known-answer questions without returning so many tokens that recall costs more than re-deriving. Phase 1, if it passes: wire one agent's hooks so indexing stays current, and watch whether recall gets used spontaneously mid-task or only when prompted. Phase 2, only after a transcript audit: bind a private dataset memory so a second machine shares the same past, with the secrets gate verified on a deliberately planted fake credential before any real push. Each phase is reversible, and none of them requires trusting the tool with more than the previous phase earned."
+        }
+      ],
+      "checklist": [
+        "Install a pinned binary and verify its checksum — never pipe an installer into a shell.",
+        "Set the documented no-telemetry variable before first run if you want no install id sent.",
+        "Index copied transcripts on one machine only; keep the trial local and unpublished.",
+        "Run thirty known-answer recall questions against your current memory search and compare accuracy, tokens and latency.",
+        "Audit transcripts for pasted secrets and test the publish gate with a fake credential before any Hub push."
+      ],
+      "caveats": "We have not run funes ourselves; everything here comes from the project's own documentation read on December 30, 2026, and its quality claims are the project's. Recall accuracy on messy real transcripts, index size growth over months of sessions, and how well the secrets gate catches unusual credential formats are all unverified by us. The version and agent-support details in our research notes come from the same source and may move quickly — check the repository before adopting.",
+      "source_name": "huggingface/funes on GitHub",
+      "source_url": "https://github.com/huggingface/funes"
+    },
+    {
+      "slug": "nvidia-noca-computer-use-sandbox",
+      "date": "2026-12-30",
+      "category": "Tools",
+      "kicker": "Computer use, contained",
+      "title": "NVIDIA NOCA: The Computer-Use Agent That Lives in a Sandbox While Your Keys Stay Outside",
+      "summary": "The verdict: NOCA matters less for its benchmark scores than for its architecture. NVIDIA's experimental, Apache-2.0 computer-use toolkit puts the agent inside an OpenShell sandbox with filesystem and network policy, keeps model credentials on the operator's host behind a router, and lets it drive a separate target machine's desktop, browser and terminal over authenticated HTTPS — with plans, approvals and every action recorded for inspection. NVIDIA reports 88.1% full success on OSWorld 1.0 with Claude Opus 5.5, their own run. It is a research toolkit with heavy setup, not a product — but the separation it demonstrates is exactly what agent products will be judged on.",
+      "hook": "The agent gets a sandbox. Your keys stay outside it.",
+      "takeaways": [
+        "NOCA separates three things most computer-use agents blur: the agent in a policy-controlled sandbox, the target machine it drives, and the credentials that never enter either.",
+        "NVIDIA reports 88.1% full success on OSWorld 1.0's 360 tasks and 76.4% on WebArena-Verified with Claude Opus 5.5 — strong, self-reported, and model-dependent.",
+        "The steal-list value is immediate even if you never run it: sandbox policy, credential routing, tool approvals and a recorded, inspectable action trail."
+      ],
+      "image": "img/nvidia-noca-computer-use-sandbox.jpg",
+      "problem": "Computer-use agents ask for an extraordinary amount of trust. To book the train or fix the spreadsheet, the agent needs your screen, your browser session, your files and usually your model API key — all in one process, on your machine, with your account's permissions. If the agent is manipulated by a hostile page, or simply makes a confident mistake, there is no boundary between 'the model decided' and 'your computer did'. Most current setups also leave no usable record: when something goes wrong, you get a chat transcript, not an inspectable trail of actions, approvals and outcomes. The capability is racing ahead; the containment is not. That gap is why sensible teams keep GUI agents on a short leash, doing by hand the very work the agent was bought to automate.",
+      "solution": "NOCA — NVIDIA Open Computer Agent — is an experimental toolkit for studying secure computer use, and its design starts from separation. A Go command-line tool provisions an isolated target machine, a virtual machine or your own hardware over SSH, and starts computer, browser and terminal services on it. The agent itself, a Python package built on Pydantic AI, runs inside an NVIDIA OpenShell sandbox with runtime controls over filesystem and network access. It drives the target through authenticated HTTPS services, so the thing being controlled and the thing doing the controlling are different machines with a policy boundary between them. Model requests go through a router on the operator's host, which keeps provider credentials out of the sandbox entirely. Inside the agent, a planner proposes steps, executors act through the tools, and an assessor evaluates the result against the task requirements — with configurable tool approvals and input requests so a researcher can inspect or intervene mid-run.",
+      "benefit": "For anyone building agent products, this is a reference architecture for the trust problem. Credentials outside the sandbox means a compromised or manipulated agent cannot exfiltrate the keys it never held. Filesystem and network policy means its reach is declared, not assumed. Tool approvals mean the risky step waits for a human, while the routine steps flow. And because task state and execution events are saved for inspection — logs, approvals, recorded actions, outcomes — a finished run can be audited rather than merely believed. The example experiment makes the scale concrete: eight virtual machines, eight sandboxes and eight tasks running in parallel, scripted from one terminal. That is what computer use looks like when it is treated as infrastructure instead of a demo.",
+      "apply": "Start by stealing the architecture, not by installing the stack. Write down the five controls — sandbox policy, credential separation, tool approvals, recorded actions, isolated target — and map each against your current agent setup; the gaps are your design backlog. Only then consider a trial: a throwaway virtual machine, a harmless desktop task, and a model you can afford, accepting that the headline scores came from a frontier model. Inspect the recorded run afterwards and judge the trail as harshly as the result. If the audit record would not convince a sceptical teammate, the containment is not finished, whatever the task score says.",
+      "stats": [
+        {
+          "value": "88.1%",
+          "label": "OSWorld 1.0 full success across 360 tasks, NVIDIA's run with Claude Opus 5.5"
+        },
+        {
+          "value": "44.4%",
+          "label": "OSWorld 2.1 full success across 108 tasks — the harder, newer benchmark bites"
+        },
+        {
+          "value": "76.4%",
+          "label": "WebArena-Verified pass rate, 678 of 812 tasks, same model configuration"
+        },
+        {
+          "value": "Apache-2.0",
+          "label": "Licence for NVIDIA-authored code; experimental research toolkit, not a product"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How the separation works",
+          "body": "Three boundaries do the work. First, the target machine is separate from the agent sandbox: controllers on the target act through the target user's session, while the agent that decides lives elsewhere. Second, OpenShell wraps the agent with runtime filesystem and network policy, so what the agent can read and where it can connect are configuration, not hope. Third, the command-line tool's router keeps provider credentials on the operator host — the sandbox asks for model completions without ever holding the keys. The agent image itself is pulled and verified when a sandbox is created, closing the supply-chain gap where a tampered image would inherit all this trust. None of these ideas is exotic; the contribution is assembling them into one runnable, inspectable system."
+        },
+        {
+          "heading": "Reading the benchmark table honestly",
+          "body": "The numbers are NVIDIA's own runs, and the table is more honest than most. OSWorld 1.0 shows 88.1% full success with 90.8% including partial credit across 360 tasks — genuinely strong. OSWorld 2.1, the newer and harder suite, drops to 44.4% full success across 108 tasks, with partial credit at 83.0%, which tells you the agent often gets most of the way and fails to finish cleanly. WebArena-Verified passes 76.4% of 678 attempted tasks. Other rows with different models score lower, confirming the obvious: results depend on the configured model, task and target environment, and the headline needs a paid-grade frontier model. Treat the table as evidence the architecture does not cripple capability, not as a promise for your workload."
+        },
+        {
+          "heading": "Compared honestly: where NOCA fits",
+          "body": "Running a computer-use agent directly on your workstation fits for personal, supervised, low-stakes tasks — and nothing else; it has no boundary at all. A browser-only agent in a hosted sandbox fits web tasks with modest risk, but cannot touch desktop applications or terminals. NOCA fits research and product teams who need desktop, browser and terminal control with containment they can inspect and vary — different models for planning, execution and assessment, repeatable example experiments, recorded traces. The risk column: it is explicitly experimental, the setup is heavy — Docker, OpenShell, virtual-machine provisioning — and the agent still inherits the target account's permissions on the target machine, so isolation contains the agent, not the consequences of an approved action. Fit it to evaluation and architecture learning first; production trust must be earned separately."
+        },
+        {
+          "heading": "Approvals and the recorded run",
+          "body": "The detail that matters most for product builders is mundane: task state and execution events are saved, and the operator can read logs, respond to input requests, review tool approvals and control execution through the command line. A recorded benchmark run in the project shows what that yields — a summary with score, prediction count and token usage, plus per-action records including the exact terminal command and its exit code. That is the difference between an agent you demo and an agent you can operate: when it fails, you can see where; when it succeeds, you can prove how. Any approval button in a consumer product needs exactly this substrate underneath, or the approval is theatre — a human clicking yes on a plan they cannot inspect, with no record afterwards."
+        },
+        {
+          "heading": "What still needs testing",
+          "body": "Several claims deserve a trial before belief. How much latency and failure the HTTPS controller hop adds on real desktop work, compared with a local agent. Whether the sandbox policy is expressive enough for real tasks without being loosened into meaninglessness. How the planner-executor-assessor split behaves with a free or local model, since the published scores use frontier models and no weights are bundled. And how heavy the operational burden really is: provisioning, image verification, credential storage and SSH transport are all documented, but documented is not the same as painless. The project is candid that this is a research toolkit for experimentation and evaluation — believe it, and budget accordingly."
+        },
+        {
+          "heading": "A phased path from steal-list to trial",
+          "body": "Phase 0, this week, no install: produce the steal-list — sandbox policy, credential routing, approvals, audit trail, isolated target — scored against your current setup, and fix the cheapest gap first, which for most teams is recording actions properly. Phase 1: a throwaway virtual machine and one harmless, repeatable desktop task from the project's examples, run end to end, with the recorded trail reviewed like a code change. Phase 2: vary one thing — a cheaper model for execution, a tighter network policy — and measure what breaks. Only after those phases should anyone discuss pointing this class of architecture at a machine that matters, and the discussion should start from the audit record, not the benchmark."
+        }
+      ],
+      "checklist": [
+        "Write the five-controls steal-list and score your current agent setup against each control.",
+        "Read the architecture and security documentation before installing anything.",
+        "Trial only on a throwaway virtual machine with a harmless, repeatable task.",
+        "Inspect the recorded run — approvals, actions, outcome — and judge the trail, not just the score.",
+        "Re-test with a cheaper or local model before believing any capability claim for your budget."
+      ],
+      "caveats": "We have not run NOCA; this article is based on the project's repository and documentation read on December 30, 2026. All benchmark figures are NVIDIA's own runs with the named models and are not independently verified by us. Setup weight, sandbox-policy expressiveness and behaviour with free-tier models are untested here. The toolkit is described by its authors as experimental and for research; nothing here should be read as a production-readiness claim.",
+      "source_name": "NVIDIA/NOCA on GitHub",
+      "source_url": "https://github.com/NVIDIA/NOCA"
+    },
+    {
+      "slug": "agent-delegation-ledger-opportunity",
+      "date": "2026-12-30",
+      "category": "Opportunities",
+      "kicker": "Agents hold the keys now",
+      "title": "Opportunity: Agents Now Hold People's Logins — Sell the Cross-Agent Delegation Ledger",
+      "summary": "The verdict: the delegation ledger is a real, buildable gap. Claude's Saved Logins beta lets an agent sign in for you, and every agent vendor will ship its own vault — leaving users with logins scattered across tools, no single view of what each agent may access, when it last signed in, or how to revoke it all. Password managers store secrets for humans; agent vaults are per-vendor silos. Nobody sells the vendor-neutral ledger: permission mode per agent and site, expiry countdowns, sign-in receipts, stale-session warnings and a guided revoke checklist. Proposed pricing: $9 a month personal, $29 team — a proposal to test, not market data.",
+      "hook": "Every agent has a vault. Nobody has the ledger.",
+      "takeaways": [
+        "Saved Logins mechanics create the risk surface: 'Ask every time' is passkey-locked, but 'Always allow' lets scheduled tasks sign in unattended, passwords expire at 90 days and sessions can stay signed in about 7 days.",
+        "The gap is metadata, not custody: a vendor-neutral record of agent-by-site grants, permission modes, expiries and receipts — never the passwords themselves.",
+        "Metadata-only is the trust wedge and the constraint: vendor APIs for listing grants may not exist, so version one starts with guided import."
+      ],
+      "image": "img/agent-delegation-ledger-opportunity.jpg",
+      "problem": "Delegating browser work used to mean watching the agent type. Now it means handing over the keys. Claude's Saved Logins, in beta since December 18 for US Pro, Max and Ultra subscribers, lets Claude sign in on your behalf. The careful mode, 'Ask every time', is locked behind a passkey. The convenient mode, 'Always allow', means the vendor holds the encryption key and scheduled tasks can sign in unattended while you sleep. Passwords expire after 90 days, sessions can remain signed in for roughly 7 days, there is one login per site and no export. Each of those details is defensible alone. Together they describe a new asset class — standing agent access to your accounts — that nobody is helping users inventory, review or revoke. And Claude is only the first: every agent vendor will ship its own version, each with its own settings page and its own idea of permission.",
+      "solution": "The product is a delegation ledger: a vendor-neutral record of which agent may sign in where, under what permission, since when, and when it last did. It imports or records delegation metadata — never passwords — and presents an agent-by-site grid of grants with risk flags: always-allow grants highlighted, expiring passwords counting down from their 90-day limit, dormant grants that have not been used, sessions approaching their signed-in limit. A weekly digest reports new grants, upcoming expiries and stale access. When the user wants out, the ledger does not pretend to revoke anything itself; it walks them through each vendor's settings with a one-click revoke runbook, then records the revocation as a receipt. Sign-in and action receipts accumulate over time, so 'what has my agent been doing with my accounts' has an answer that is not a shrug.",
+      "benefit": "The benefit is the same one password managers brought to human credentials, one level up: a single place to see standing access and act on it. For an individual delegating to two or three agents, the ledger turns scattered settings pages into one reviewable list, and the expiry countdown alone prevents the silent breakage when a 90-day password lapses mid-automation. For a small team, it becomes the answer to the question every security review will soon ask: which agents can access which systems, who approved that, and when was it last used? Because the ledger never custodies credentials, adopting it does not create a new honeypot — the trust story is the product. That is also why it can be vendor-neutral in a way no agent vendor's own dashboard ever will be.",
+      "apply": "Start with guided import, because the honest constraint is that vendor APIs for listing grants may not exist. Version one: a structured intake — screenshots or a guided walk through each vendor's settings — that builds the grant grid, flags always-allow and expiring items, and generates the first revoke runbook. Sell that manually to people already delegating browser work before building automation. Proposed pricing is $9 a month personal and $29 a month for a team, labelled as a proposal until someone pays it. The weekly digest is the retention hook; the revoke runbook is the moment of value. If users will not pay for the inventory after seeing their own grant grid, the market is not there yet and you have learned cheaply.",
+      "stats": [
+        {
+          "value": "90 days",
+          "label": "Saved-login password lifetime before expiry, per the mechanics checked in December"
+        },
+        {
+          "value": "~7 days",
+          "label": "How long a delegated session can stay signed in unattended"
+        },
+        {
+          "value": "1 per site",
+          "label": "Saved logins allowed per site, with no export — each vendor is a silo"
+        },
+        {
+          "value": "$9 / $29",
+          "label": "Proposed monthly pricing, personal and team — a proposal to test, not observed prices"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Why the mechanics create the market",
+          "body": "Look at the details as a risk surface. 'Ask every time' is the safe mode, but it is passkey-locked, which nudges users toward 'Always allow' — the mode where the vendor holds the encryption key and unattended scheduled tasks sign in alone. A 90-day password expiry is good hygiene that also guarantees periodic breakage nobody is warned about. A session signed in for about 7 days is convenient until the account is sensitive. One login per site and no export means the grant inventory cannot even be extracted to review elsewhere. Every one of these is a row in a ledger waiting to be built: permission mode, key custody, expiry date, session age, last sign-in. The vendor built the vault; the review layer is unbuilt."
+        },
+        {
+          "heading": "Compared honestly: who else could fill this",
+          "body": "Password managers fit human secrets and are adding agent features, but their centre of gravity is custody — storing the credential — not governing standing delegation across vendors. Each agent vendor's own settings page fits that vendor's grants and will never show a competitor's, nor flag its own always-allow mode as a risk. Enterprise identity tools fit employee access to company systems, with pricing and procurement to match, and do not see personal agent delegations at all. The ledger fits the space between: personal and small-team, cross-vendor, metadata-only, priced like a utility. The risk is equally clear — a platform vendor could bundle a cross-agent view, or password managers could extend into governance — which argues for shipping the inventory and digest fast, while the gap is open and the habits are forming."
+        },
+        {
+          "heading": "The metadata-only trust wedge",
+          "body": "The hardest design decision is also the selling point: never custody credentials. The moment the ledger stores passwords, it becomes another vault to breach and another vendor asking for total trust. Storing only metadata — agent, site, permission mode, dates, receipts — keeps the blast radius small and the pitch simple: we cannot leak what we never held. It also shapes the product honestly. Revocation is a guided runbook through each vendor's settings, not a magic button, and the receipt records that the user completed it. Sign-in receipts depend on what vendors expose or what users confirm. A ledger that overclaims control it does not have would destroy the exact trust it sells; one that is precise about what it knows becomes the record people check first."
+        },
+        {
+          "heading": "What the first version actually is",
+          "body": "Version one is deliberately unglamorous. A guided import flow — walk the user through each vendor's saved-login settings, capture the grants by form or screenshot, and build the grid. Risk flags computed from the metadata: always-allow, expiring within a chosen window, dormant, session-age unknown. A weekly digest email that earns its open. Revoke runbooks per vendor, kept current as settings pages change. That is buildable by a small team without any vendor partnership, and every manual import teaches you what the automation must eventually parse. The temptation to wait for APIs is the trap: the users forming delegation habits right now are the early market, and their grant lists are still short enough to inventory by hand."
+        },
+        {
+          "heading": "The honest risks",
+          "body": "Three risks could kill this. First, platform absorption: if the major agent vendors standardise grant listing and a password manager ships the cross-vendor view free, the standalone ledger is squeezed — speed and the team tier are the defence. Second, willingness to pay: security hygiene is famously valued in surveys and skipped in checkout, so the digest must deliver visible saves — an expiry caught, a forgotten always-allow grant revoked — before renewal. Third, data sensitivity: even metadata about which agents access which sites is revealing, so the ledger itself needs strong account security and a clear retention story. None of these is a reason not to build; all three are reasons to validate with paying users before building the automated version."
+        },
+        {
+          "heading": "A phased path",
+          "body": "Phase 0, manual: offer the inventory as a service to a handful of people already delegating browser work — build their grant grid by hand, hand them the risk flags and one revoke runbook, and charge the proposed personal price to test it. Phase 1: productise the import, flags and weekly digest for individuals; add expiry countdowns tied to the 90-day cycle. Phase 2: the team tier — shared grid, approval records, review cadence — at the proposed $29, aimed at small teams whose agents touch client systems. Each phase funds the next, and the manual phase answers the only question that matters first: when people see their own delegation grid, do they reach for a wallet or a shrug?"
+        }
+      ],
+      "checklist": [
+        "Build the grant-grid data model: agent, site, permission mode, granted date, expiry, last sign-in, receipt.",
+        "Create guided import flows for the first vendors, screenshot-assisted where no API exists.",
+        "Compute risk flags for always-allow, expiring and dormant grants; ship the weekly digest.",
+        "Write per-vendor revoke runbooks and record completion as receipts — never claim direct revocation.",
+        "Test the proposed $9 personal price with real delegators before automating import."
+      ],
+      "caveats": "The Saved Logins mechanics here come from third-party analysis checked December 25–27, 2026, not from Anthropic directly, and beta terms can change; verify current behaviour before building on any specific limit. The $9 and $29 figures are proposed pricing, not market data, and willingness to pay is untested. Whether vendors will expose grant-listing APIs is unknown — the plan assumes they will not. This is an opportunity analysis, not a claim that the product exists.",
+      "source_name": "Claude Saved Logins mechanics analysis",
+      "source_url": "https://aitoolsthisweek.com/claude-saved-logins"
+    },
+    {
       "slug": "openfactory-builder-reviewer",
       "date": "2026-12-30",
       "category": "Tools",
