@@ -1,6 +1,65 @@
 {
   "articles": [
     {
+      "slug": "openfactory-builder-reviewer",
+      "date": "2026-12-30",
+      "category": "Tools",
+      "kicker": "OpenFactory, an MIT-licensed project created December 24, 2026 and at 1,282 GitHub stars when read on December 30, is not another coding agent. It is a set of plain files and a terminal screen for running the agents you already pay for like a small factory: one agent builds, your tests check, a second agent reviews, and money, access, deleting and production wait for you. Its most useful feature may be its honesty - in the authors' own small test the factory setup made Claude Code check its work more, take almost four times as long, and not be right more often. That is exactly the measurement most multi-agent pitches skip.",
+      "title": "OpenFactory: One Agent Builds, Another Reviews, You Keep the Merge - and Its Own Test Says It Cost 4x the Time",
+      "summary": "AgentlyLabs created OpenFactory on December 24, 2026; read on December 30 it had 1,282 GitHub stars, an MIT license, no dependencies and a Node 18+ / Git requirement. It connects Claude Code, Codex, Grok Build, Antigravity CLI, Gemini CLI and OpenCode in one terminal, shows each plan's five-hour and weekly usage, and flags who needs you, who went quiet and who is working. Setup only adds files - a factory/ folder with three roles and six workflows, plus a CI job for common stacks - and never changes or deletes a file or runs your code, by the README's account. A task then moves through fresh agents: build, test, second-agent review, send-back on findings, questions waiting for a person, and a stop before merge. Roles, workflows, checks, limits, standard and numbers are plain files you own, audited against nine rows from 'instructions are true' to 'your rules decide the merge'. The caveats are printed by the authors themselves: setup took 1 to 5 minutes and reached 5 to 7 of 9 rows on small samples; Claude Code checked more but took almost four times as long and was not right more often; Codex skipped the review; pull requests, CI and merging are untested; and only Claude Code and Codex are used by the team, the other CLIs not yet signed in by them.",
+      "hook": "Every team running coding agents eventually reinvents the same org chart: a builder who should not grade their own work, a reviewer with fresh eyes, tests that can actually fail, a list of decisions that wait for a human, and someone who notices when an agent has gone quiet. OpenFactory's bet is that this org chart should be plain files in your repo - roles, workflows, checks, limits - rather than settings inside whichever agent vendor you happen to use this quarter, so it survives switching from Claude Code to Codex to whatever comes next. Six days after the repo was created it had 1,282 stars, which says the pain is real. But read its measured section before the feature list: the authors report their own factory made one agent slower without making it righter, and another skipped the review entirely. That honesty is the article. The pattern is worth stealing; the process tax is real, and you should measure it on your own work before paying it on every task.",
+      "takeaways": [
+        "Created Dec 24, 2026, MIT, no dependencies, Node 18+ and Git; 1,282 stars when read Dec 30, 2026.",
+        "One terminal for Claude Code, Codex, Grok Build, Antigravity, Gemini CLI and OpenCode, with per-plan 5-hour/weekly usage and a who-needs-you list.",
+        "Setup only adds files: factory/ with three roles and six workflows, CI job for common stacks; no file changed or deleted, no code run, per README.",
+        "Task loop: fresh agent builds, tests check, second agent reviews, findings send work back, questions wait, stop before merge.",
+        "Six building blocks as plain files you own - roles, workflows, checks, limits, standard, numbers - audited against nine rows.",
+        "Authors' own test: setup 1-5 min, 5-7 of 9 rows; Claude Code almost 4x slower, not right more often; Codex skipped review; PRs, CI and merging untested."
+      ],
+      "image": "img/openfactory-builder-reviewer.jpg",
+      "problem": "A single coding agent grading its own homework is the default failure mode of agent work: it writes the change, writes or bends the test, declares success, and the human discovers the gap at merge or in production. Adding more agents naively makes it worse in a different way - five terminals, five plan limits nobody is watching, one agent silently stuck on a question for an hour, and no shared rule for which decisions an agent may take alone. The rules that fix this usually live in a vendor's settings UI or in one person's head, so they evaporate when the team switches tools or the person is away. And almost nobody measures the cost of the fix: a builder-plus-reviewer loop obviously adds time and tokens, and whether it buys correctness on your tasks, rather than just more checking theatre, is an empirical question most multi-agent tools never answer about themselves.",
+      "solution": "OpenFactory packages the org chart as files. Setup adds a factory/ folder with three roles and six workflows and, for common stacks, a CI job that runs your tests; the README states setup only adds files, never changes or deletes one, runs none of your code, has no dependencies or install scripts, and sends nothing about you or your code, with the screen only checking for a newer version. Six building blocks - roles (who does what and may not do), workflows (steps from idea to finished), checks (how work proves itself), limits (what waits for your yes), standard (what must always be true) and numbers (what to measure and when to warn) - are plain pages you edit, so 'add a security reviewer for payments' or 'nobody touches the migrations' is a file change, not code. The software factory loop gives each step to a fresh agent, ideally a different one for review than for building; review findings send work back, questions wait in one needs-you list across projects, and the run stops before the merge for you or your lead. Around that sits an accounts screen: several accounts per tool where plans allow, five-hour and weekly usage with reset times, a who-is-doing-what list (needs you, quiet, working, with last activity), one-key handover to another account with context, and token counts kept on your machine. A nine-row audit checks the setup itself - instructions true, safe actions run while risky ones stop, a fresh copy works, the agent tests its own work, a second agent reviews, your rules decide the merge - catching the silent breakage of renamed scripts and orphaned hooks.",
+      "benefit": "The durable benefit is portability of process. Roles, limits and checks as repo files work with any CLI that can read files and run commands, stay when you switch agents, and can be reviewed in a diff like any other engineering decision - the opposite of a hosted dashboard you rent. The second benefit is attention routing: one list of what waits for a human, longest wait first, plus quiet-agent detection, attacks the real bottleneck in multi-agent work, which is noticing, not generating. The third is that the risky-call boundary is explicit and small - money, access, deleting, production - instead of a vibe. But the measured section bounds all of this: on the authors' small samples the loop cost almost four times the time without more correctness from Claude Code, and Codex skipped the review step the whole design depends on. So the honest benefit today is a well-documented, free, ownable starting standard and an audit checklist, not a proven correctness multiplier. Teams that adopt it as a measurement instrument first - does review catch real faults on our tasks, at what time cost - get the value; teams that adopt it as a guarantee get the tax.",
+      "apply": "Try it where the blast radius is zero: a scratch repo or a copy, with setup --plan first to see every file it would add, then read the git diff before committing anything - the README itself warns your agent is told to leave app code alone but nothing enforces that. Keep the merge stop: note the README says both that the agent 'merges by itself once both are clean' in the setup walkthrough and that the run 'stops before the merge: that is for you or your lead' in the factory description, so verify which behaviour your version and workflow actually have before trusting either sentence. Check your plan terms before using several accounts or account handover to route around a limit; the README repeatedly says to check what your plans allow, and that check is yours. Measure before scaling: run ten representative tasks with and without the reviewer loop and record time, tokens, faults caught by review, and faults that escaped both ways - if your numbers look like the authors' (slower, not righter), keep the nine-row audit and the needs-you list and drop the full loop for low-risk work. If you already run a builder/reviewer split, steal the pieces you lack: the nine rows as a setup audit, quiet-agent detection, one cross-project decision list, and limits written as files. Only Claude Code and Codex are exercised by the authors; treat Grok, Antigravity, Gemini and OpenCode paths as bring-your-own-lines and untested until you prove them.",
+      "stats": [
+        {
+          "value": "1,282 stars in 6 days",
+          "label": "Repo created Dec 24, 2026; stars as read Dec 30, 2026 - demand signal, not a quality proof"
+        },
+        {
+          "value": "Almost 4x slower",
+          "label": "Authors' small test: Claude Code checked more, took almost four times as long, wasn't right more often"
+        },
+        {
+          "value": "5-7 of 9 rows",
+          "label": "Setup audit result on small sample projects; setup itself took 1 to 5 minutes, author-reported"
+        },
+        {
+          "value": "PRs, CI, merging untested",
+          "label": "Stated plainly in the README's measured section; only Claude Code and Codex used by the team"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What to check before you call it done",
+          "body": "First, the merge contradiction: the setup walkthrough says the agent merges by itself once build and review are clean, while the software-factory section says the run stops before the merge and nothing is merged without you. Both cannot be the default for the same workflow; confirm on a scratch repo which one your installed version does. Second, review is a prompt, not a gate, until proven otherwise: Codex skipped the review in the authors' own test, so a workflow file saying 'a second agent reviews' does not guarantee a review happened - look for evidence in the task history. Third, account features carry plan-terms risk: several accounts, handover when a plan runs out, and routing steps to another account are exactly the patterns some plans restrict, and the README puts the check on you. Fourth, 'never reads a password or a key' and 'nothing is sent' are the project's claims about itself; the package having no dependencies makes that auditable, so audit it or pin a version (the setup instructions name v1.30.0) rather than tracking latest. Fifth, the authors sell Agently, a hosted team product built on the same idea, and OpenFactory is its free on-ramp; that does not invalidate the standard, but read roadmap promises with that funnel in mind. Facts are from the AgentlyLabs/OpenFactory README on GitHub, read Dec 30, 2026; measurements are the authors' own small-sample results, and we have not run OpenFactory."
+        }
+      ],
+      "checklist": [
+        "Start with setup --plan on a scratch repo; read every file it would add before writing any.",
+        "Read git diff after setup and after the first task; nothing enforces 'leave app code alone'.",
+        "Verify the merge behaviour yourself - README says both auto-merge and stop-before-merge.",
+        "Confirm a review actually happened in task history; do not trust the workflow file alone.",
+        "Check your AI plan terms before multi-account use or handover around a limit.",
+        "Measure ten tasks with and without the loop: time, tokens, faults caught, faults escaped.",
+        "Keep money, access, deleting and production on the human list whatever the defaults say.",
+        "Pin a version and audit the no-dependencies package before running it in a real repo."
+      ],
+      "caveats": "Facts are from the AgentlyLabs/OpenFactory README on GitHub (repo created December 24, 2026), read December 30, 2026, when it showed 1,282 stars. Setup, safety and measurement figures are author-reported from small sample projects; no independent test was available and we have not run OpenFactory. The authors also sell the hosted Agently product built on the same idea.",
+      "source_name": "AgentlyLabs, OpenFactory README on GitHub (created Dec 24, 2026), read Dec 30, 2026",
+      "source_url": "https://github.com/AgentlyLabs/OpenFactory"
+    },
+    {
       "slug": "sash-windows-agent-verification",
       "date": "2026-12-29",
       "category": "Tools",
@@ -13990,5 +14049,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-29T08:22:00-06:00"
+  "generated_at": "2026-12-30T08:22:00-06:00"
 }
