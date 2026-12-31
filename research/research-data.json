@@ -1,6 +1,65 @@
 {
   "articles": [
     {
+      "slug": "harness-interrupted-tool-calls",
+      "date": "2026-12-31",
+      "category": "Tools",
+      "kicker": "A preprint submitted December 29, 2026 tested what 15 coding-agent harnesses tell the model after a tool call is interrupted by a stop, crash or timeout. In 144 of 226 scored cases the account did not match what the harness actually knew - most often claiming a call was rejected, cancelled or failed when it may still have been running. The fix is almost embarrassingly small: keep the started call in history, say the outcome is unknown, and tell the model to check state before retrying. Across five harnesses and five model families, repeats of the interrupted action fell from 203 of 315 runs to 11 of 314.",
+      "title": "Interrupted Tool Calls: Your Coding Harness Is Lying About What Happened - and One Honest Sentence Cuts Repeats 18x",
+      "summary": "Xie et al.'s 'Tell Only What You Know' (arXiv:2612.46686, submitted Dec 29, 2026) built HarnessCheck, an automated testbed that cuts tool calls 16 ways - Ctrl-C, SIGTERM, SIGHUP, UI stop, SIGKILL, OOM, remote MCP interruption, post-edit hooks, broken streams, timeouts, compaction - across 15 terminal coding harnesses (16 versions, November 2026 releases, rechecked Dec 7). Every version departed at least once; 144 of 226 scored positions departed from the principle 'retain every started call and report what you know, no more and no less': 78 stated something unknown, 33 withheld something known, 33 left the effect unstated. Departures concentrate exactly where it hurts: user stops 56/61, crashes 29/30, remote MCP calls 26/28. Misleading accounts steer real models to repeat side effects or report output missing; a minimal fix - preserve call records through recovery, replace unsupported errors with unknown-outcome messages advising a state check, patches of 2-49 lines in four open harnesses - cut repeats from 203/315 to 11/314. For in-flight remote work, honest words alone were not enough: adding a server job-status tool eliminated the early repeats.",
+      "hook": "Press Ctrl-C while your coding agent is mid-deploy, mid-payment or mid-email, then resume the session and watch what it does. This study says the dangerous moment is not the interruption - it is the sentence the harness writes into history about it. If that sentence says 'rejected' or 'cancelled' when the command in fact kept running, the model reasonably concludes the action never happened and does it again: a second deploy, a second charge, a duplicate email. The authors' simulated paid image job makes it concrete: Ctrl-C one second after the job starts, the server still writes the image at 40 seconds, but the harness reported 'The tool use was rejected', so models paid twice or drew a fallback - and even a frontier model that avoided paying twice told the user the image was never created, without checking the status tool sitting right there. The good news is the repair is wording plus bookkeeping, not a new architecture, and the measured effect is large.",
+      "takeaways": [
+        "15 harnesses, 16 versions, 16 interruption cuts: 144 of 226 scored cases misreported the interrupted call; every version slipped at least once.",
+        "78 cases stated what the harness did not know (rejected/cancelled/failed without evidence), 33 withheld known facts, 33 left the effect unstated.",
+        "Worst exactly at the cut: user stops 56/61, crashes 29/30, remote MCP calls 26/28 departed; finished calls were mostly preserved (2/16).",
+        "Fix: persist calls before dispatch, retain them through recovery, report unknown outcome and advise checking state; 2-49 line patches in four open harnesses.",
+        "Repeats fell from 203/315 to 11/314 across five harnesses and five model families - roughly an 18x cut.",
+        "Honest wording is not sufficient for remote in-flight work: a server job-status query eliminated early repeats that wording alone did not."
+      ],
+      "image": "img/harness-interrupted-tool-calls.jpg",
+      "problem": "Coding agents run tool calls with side effects - deploys, paid API calls, sent email, database writes - and interruptions are routine: Ctrl-C, a closed terminal, a crash, a timeout, an OOM kill. The trap is that stopping the harness does not necessarily stop the work. A local command can outlive the stop signal, and a remote job keeps running on its server regardless. On resume, the model sees only what the harness recorded, so three things can diverge: what actually happened, what the harness knows, and what it reports. Current harnesses, this study finds, routinely collapse that gap with confident fiction - generic failure or cancellation errors, 'rejected' notices for calls that started, or silently dropped call records during recovery. The model then acts on the fiction: it repeats an action that already took effect, races a job that is still running, or reports output missing that is about to arrive. Workspace instructions telling the model to be careful did not reliably override a false rejection, and neither did using a frontier model, because the falsehood arrives as ground truth in the history, not as a suggestion.",
+      "solution": "The paper's principle fits on a sticky note: persist every call before dispatch, retain it across restarts, and report exactly what the harness knows, no more and no less. Concretely that means four knowledge states get four honest accounts - not started, finished with result, stopped with known effect, and started-but-outcome-unknown - and the last one must say so, warn that execution may continue, and advise checking state before any retry. The authors implemented this as two messages, one for stops and one for crashes (the crash version adds wait-or-stop advice for possibly-live work), plus targeted recovery fixes: save finished parallel results on arrival, record applied edits before hooks run, forward captured output, and align process ownership so children are stopped on exit or exposed with live handles. Patches ran 2 to 49 lines across four open harnesses (Goose, Crush, Qwen Code, Gemini CLI), with message rewriting for closed-source Claude Code. On the service side, the complement is a per-call status query and caller-supplied idempotency keys, because MCP cancellation is advisory and a local file stays absent until a remote write completes - the model needs a way to ask, not just a warning not to guess.",
+      "benefit": "The measured benefit is a collapse in duplicate side effects: repeats fell from 203 of 315 runs to 11 of 314 across five harnesses and five open-weight model families, falling in all 21 controlled conditions, with a similar drop in the four patched open harnesses alone (157/255 to 9/254). The mechanism is legible: honest wording makes the model look before it leaps, and looking is what prevents the repeat. The benefit is also cheap - no new model, no extra inference, a few dozen lines and two sentences - and it composes with the defenses teams already run: idempotency keys bound the damage when a retry happens anyway, status endpoints make checking possible, and a per-release interruption test (the authors release HarnessCheck) catches wording regressions the way a test suite catches code regressions. Just as valuable is the negative result for teams: do not budget on model intelligence or prompt rules to paper over a lying harness, because in these experiments neither reliably did. Fix the account, and even smaller models mostly do the right thing.",
+      "apply": "If you build or configure an agent harness, audit the resume account first: interrupt a long-running command with Ctrl-C, kill the harness mid-call, and cut a remote MCP call, then read exactly what the resumed model is told - if it says rejected, cancelled or failed without proof, or the call vanishes from history, you have the bug. Replace unsupported errors with unknown-outcome text that names the started call, warns it may have taken effect or still be running, and instructs a state check before retry; preserve started calls, finished sibling results, applied-edit confirmations and captured output through recovery. If you run agents rather than build them, change your own habit: after interrupting a deploy, payment, email or remote job, verify external state yourself before authorizing a retry, especially when the tool offers no status query - and treat any agent claim that interrupted work 'never ran' as unproven until checked. If you expose tools or MCP servers with side effects, add per-call status queries and accept idempotency keys; that is the boundary where honest reporting alone stops working. Add an interruption probe to your release checks: one scripted cut per release, asserting the resumed history retains the call and states the unknown. And keep the over-caution cost in view: in cleared-effect runs the honest wording occasionally made models skip work that truly had not happened (4 of 75), so pair the warning with a concrete check the model can actually perform, not a vague be-careful.",
+      "stats": [
+        {
+          "value": "144 of 226 cases",
+          "label": "Scored positions departing from 'report only what you know' across 15 harnesses, 16 versions, 16 cuts"
+        },
+        {
+          "value": "203/315 to 11/314",
+          "label": "Repeats of the interrupted action before vs after the fix, five harnesses and five model families"
+        },
+        {
+          "value": "56/61 stops, 29/30 crashes",
+          "label": "Departure rates where the cut hits the call directly; remote MCP calls 26/28"
+        },
+        {
+          "value": "2-49 lines",
+          "label": "Patch size across four open harnesses; the rest is two honest messages and recovery bookkeeping"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What to check before you call it done",
+          "body": "This is a preprint (arXiv:2612.46686v1, submitted Dec 29, 2026), not peer-reviewed, and the replication package is promised on publication rather than already public, so treat exact counts as author-reported until others rerun HarnessCheck. Scope bounds matter: main labels use November 2026 harness releases with a December 7 recheck, so your current version may already differ - which is precisely why the apply step is to probe your own harness rather than trust the table. The census is a staged sample (14 of 38 qualifying terminal harnesses plus a retired CLI), excluding editor/GUI front ends, general SDKs and personal agents, so 144/226 is a sample rate, not an industry rate. Runs used Linux containers and simulated services; Windows process trees and live APIs may behave differently, and the paid-image and invoicing tasks are simulations, not real money. The fix evaluation (RQ4) used open-weight model families, while frontier models appear in the misleading-account experiments with model confounded by harness. Wording-dependent labels involved judgment: two LLM coders and one author coded blind packets with substantial but imperfect agreement, and the continuation-warning clause was refined mid-study, with sensitivity checks reported. None of that undermines the directional finding - unsupported rejection/cancellation text steering repeats, honest unknown-outcome text steering checks - but quote the 18x as this study's controlled result, not a guarantee for your stack. Facts are from the arXiv HTML of the paper, read Dec 31, 2026; we have not run HarnessCheck."
+        }
+      ],
+      "checklist": [
+        "Interrupt a long command with Ctrl-C, resume, and read verbatim what the model is told about the call.",
+        "Repeat with a harness kill and a remote MCP call; check the started call survives in history.",
+        "Replace rejected/cancelled/failed text with unknown-outcome wording unless termination is proven.",
+        "Warn that work may still be running and name the exact state check to run before any retry.",
+        "Preserve finished sibling results, applied edits and captured output through recovery.",
+        "Expose per-call status queries and idempotency keys on side-effecting tools you serve.",
+        "After interrupting real work yourself, verify external state before authorizing a retry.",
+        "Add one scripted interruption probe to each release check so wording cannot regress silently."
+      ],
+      "caveats": "Facts are from Xie et al., 'Tell Only What You Know' (arXiv:2612.46686v1, submitted December 29, 2026), read December 31, 2026. It is a preprint with author-reported measurements; main harness versions are November 2026 releases rechecked December 7, runs used Linux containers and simulated services, and the replication package is promised on publication. We have not run HarnessCheck.",
+      "source_name": "Xie et al., Tell Only What You Know, arXiv:2612.46686 (submitted Dec 29, 2026), read Dec 31, 2026",
+      "source_url": "https://arxiv.org/abs/2612.46686v1"
+    },
+    {
       "slug": "funes-agent-session-memory",
       "date": "2026-12-30",
       "category": "Tools",
@@ -14268,5 +14327,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-30T08:22:00-06:00"
+  "generated_at": "2026-12-31T08:22:00-06:00"
 }
