@@ -1,6 +1,213 @@
 {
   "articles": [
     {
+      "slug": "bloodmotion-html-to-video",
+      "date": "2026-12-31",
+      "category": "Tools",
+      "kicker": "HTML in, video out — no browser",
+      "title": "Bloodmotion: HTML-to-Video Without Chrome, and Only the Changed Frames Re-Render",
+      "summary": "The verdict: Bloodmotion is the most interesting new shape for agent-made video. This Apache-2.0 renderer carries its own HTML/CSS engine — no Chrome, no Puppeteer, no GPU — and turns pages built with CSS, GSAP, Lottie, SVG, canvas or WebGL, plus sound, into MP4, WebM, MOV or GIF. Two ideas make it agent-shaped: it re-renders only the frames that changed, and it exposes machine-readable check and snapshot commands so an agent can inspect stills before committing to a render. The maker reports a 60-second 1080p60 film in 16.1 seconds against HyperFrames' 110.7 on the same class of 8-core, no-GPU machine. It is also days old, written in a new language, and not a sandbox — trial it on trusted pages, pinned and checksum-verified.",
+      "hook": "Your agent writes the page. Bloodmotion renders the film — no browser in between.",
+      "takeaways": [
+        "Bloodmotion renders HTML/CSS animation to video with its own engine: no Chrome, Puppeteer or GPU, and batch mode makes many videos from one page.",
+        "Incremental rendering is the agent feature: in the maker's example, adding one word re-rendered 300 of 3,600 frames instead of the whole film.",
+        "Check and snapshot commands return JSON, so an agent can inspect stills and fix the page before paying for a full render — but it is days old and not a sandbox."
+      ],
+      "image": "img/bloodmotion-html-to-video.jpg",
+      "problem": "Making video from code usually means making video from a browser. The standard pipeline drives headless Chrome frame by frame — screenshot, advance the clock, screenshot again — which drags in a full browser install, GPU quirks, font and timing nondeterminism, and a render that starts from zero every time you change a word. For a human making one launch film, that cost is annoying. For an agent in a fix loop — render, look, adjust the title timing, render again — it is the whole budget. And for personalised video, one template rendered a thousand ways, the browser-per-video model is simply the wrong shape. The page was never really a web page; it was a film described in HTML and CSS because that is the layout language everyone, and every model, already speaks.",
+      "solution": "Bloodmotion takes that observation literally. It is an Apache-2.0 HTML-to-video renderer with its own HTML/CSS engine, so there is no Chrome, Puppeteer or GPU in the loop. Pages using CSS animation, GSAP, Lottie, SVG, canvas or WebGL, with sound, render to MP4, WebM, MOV or GIF. Because the engine understands the page rather than photographing it, it can re-render only the frames a change actually affects: the maker's example adds one word and re-renders 300 of 3,600 frames. A batch mode takes a rows file and produces many videos from one page — the personalised-clips shape. And it ships an agent skill file plus check and snapshot commands with JSON output, so an agent can validate a page and review still frames programmatically before rendering.",
+      "benefit": "For agent workflows, the benefit compounds. Incremental re-rendering makes the fix loop cheap: nudge a caption, re-render the affected seconds, not the film. Snapshot review means the agent inspects its own work as stills — the same discipline as screenshot-checking a UI — before spending render time. Batch mode turns one good template into per-book trailers, per-reader clips or per-product explainers without a browser farm. And a single binary with no GPU requirement runs anywhere, including the small VM where the agent already lives. The maker-measured speed — 16.1 seconds for a 60-second 1080p60 film against HyperFrames' 110.7 on the same machine type — suggests the own-engine bet pays off in wall time too, though those are the maker's numbers.",
+      "apply": "Trial it isolated and pinned: a release archive with its checksum verified, never a curl-pipe-to-shell install, on a machine where a bad render costs nothing. Render the bundled launch-film example first to see the intended workflow, then one short template of your own — a 15-second book trailer or explainer card — and compare wall time, stills and visual diffs against your current ffmpeg/Chromium path. Feed it only trusted pages: it is not a sandbox, so untrusted HTML does not belong in it. Keep FFmpeg in the picture above draft quality, and check the platform matrix before promising a format — WebGL on macOS and a few combinations are unsupported.",
+      "stats": [
+        {
+          "value": "16.1s vs 110.7s",
+          "label": "Maker-measured render of a 60s 1080p60 film, Bloodmotion vs HyperFrames, same 8-core no-GPU machine type"
+        },
+        {
+          "value": "300 / 3,600",
+          "label": "Frames re-rendered in the maker's example after adding one word — incremental, not from zero"
+        },
+        {
+          "value": "0",
+          "label": "Chrome, Puppeteer or GPU required — it carries its own HTML/CSS engine"
+        },
+        {
+          "value": "Apache-2.0",
+          "label": "Licence; repository created December 26, 2026, and #3 on Product Hunt December 30"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Why an own engine changes the economics",
+          "body": "A browser-based renderer treats your page as a black box and photographs it 60 times a second; any change invalidates everything. An engine that parses the page itself knows which elements move when, so a text change late in the film only dirties the frames that show it. That is the difference between re-rendering 300 frames and 3,600 in the maker's example, and it is why the fix loop — the loop agents actually live in — gets cheap. The trade is equally structural: a young engine will meet CSS it renders differently from Chrome, and every divergence is a visual bug you must catch in snapshots rather than assume away. Determinism cuts the other way in your favour: no browser version drift between the machine that previewed and the machine that rendered."
+        },
+        {
+          "heading": "The agent interface is the tell",
+          "body": "Plenty of tools render video; few ship an agent skill file and JSON-returning check and snapshot commands. That combination says the intended author is a model: write the page, run check, pull snapshot stills, look at them, fix the layout, then render. It mirrors how good agents already work on web UI — screenshot, inspect, adjust — applied to film. Batch mode completes the picture: one template plus a rows file equals many videos, which is the shape of personalised trailers, per-chapter clips and generated explainers. When a tool's interface is designed for an agent's loop rather than a human's timeline editor, that is worth noticing even before the benchmarks are believed."
+        },
+        {
+          "heading": "Compared honestly: browser pipelines, ffmpeg, Bloodmotion",
+          "body": "Headless-Chrome pipelines fit when pixel-exact browser rendering matters and the team already runs that stack; they cost a browser install, GPU variability and full re-renders. Hand-built ffmpeg filter graphs fit simple, fixed compositions and cost you a layout language nobody wants to write. Bloodmotion fits agent-authored templates, iterative fix loops and batch personalisation, where HTML is the authoring surface and speed of iteration beats browser fidelity. The risk column is youth: created December 26, seven releases by December 31, written in a new language called Blood, with unsupported platform combinations. Fit it to drafts, trailers and explainers first; a client-facing flagship film can wait for the engine to age."
+        },
+        {
+          "heading": "What still needs testing",
+          "body": "Everything quantitative here is the maker's: the 16.1-second render, the HyperFrames comparison, the incremental example. Independent checks needed: render the same template through both paths and diff the frames, because fast and wrong is still wrong. Test the CSS you actually use — your fonts, your easing, your SVG — not the demo's. Probe the failure modes: a page that uses an unsupported feature should fail loudly in check, not silently in the film. And confirm where FFmpeg becomes required above draft quality, since that changes the single-binary story. None of this is a reason to wait; it is a one-afternoon trial design."
+        },
+        {
+          "heading": "A phased path",
+          "body": "Phase 0: pinned, checksum-verified install on an isolated machine; render the bundled example; snapshot-review the stills the way an agent would. Phase 1: one real 15-second template from your own work, rendered through Bloodmotion and your current path, compared on wall time and visual diff. Phase 2, only if the diff is clean: batch mode on a rows file — per-book or per-reader variants — and wire check plus snapshot into the agent loop so fixes re-render incrementally. Each phase is reversible, and the template you write is plain HTML either way, so nothing is stranded if the engine disappoints."
+        }
+      ],
+      "checklist": [
+        "Install a pinned release archive and verify its checksum — never curl-pipe-to-shell.",
+        "Render the bundled launch-film example and inspect snapshot stills before any full render.",
+        "Build one 15-second template of your own and compare wall time and frame diffs vs your Chromium/ffmpeg path.",
+        "Feed it trusted pages only — it is not a sandbox — and confirm FFmpeg requirements above draft quality.",
+        "Try batch mode with a small rows file before promising personalised video at scale."
+      ],
+      "caveats": "We have not run Bloodmotion; this is based on the project material read December 31, 2026. Speed and incremental-render figures are the maker's own measurements, not independently verified. The project is days old, written in a new language, is not a sandbox for untrusted pages, needs FFmpeg above draft quality, and has unsupported combinations including WebGL on macOS. Star and release counts move daily at this age — check the repository before adopting.",
+      "source_name": "bikinmotion/bloodmotion on GitHub",
+      "source_url": "https://github.com/bikinmotion/bloodmotion"
+    },
+    {
+      "slug": "amafloat-lossless-bf16-compression",
+      "date": "2026-12-31",
+      "category": "Tools",
+      "kicker": "Lossless, not quantized",
+      "title": "AmaFloat: BF16 Weights at Two-Thirds the Size, Bit-Identical — No Quantization Trade-Off",
+      "summary": "The verdict: AmaFloat attacks the VRAM wall from the honest direction. Instead of quantizing weights and accepting quality loss, this Apache-2.0 runtime Huffman-codes BF16 weights to about 67% of their size with a SHA-256-verified, bit-identical roundtrip, then decodes inside the GPU kernel — no quantization error, no calibration. The maintainer reports 17–27% faster decode on 4–7B models already in VRAM, 15–27× when BF16 would spill, and an unquantized 35B-class model running on a 4 GB laptop GPU by streaming from SSD. If even half of that holds on your hardware, a model class that did not fit suddenly fits — exactly. The catches: its own file format, CUDA builds from source, and benchmarks that are the maintainer's.",
+      "hook": "Quantization trades quality for space. AmaFloat just compresses — bit for bit.",
+      "takeaways": [
+        "AmaFloat Huffman-codes BF16 weights to ~67% of size with SHA-256 bit-identical roundtrip, decoded in-kernel: no quantization error, no calibration.",
+        "Maintainer numbers: +17–27% decode on 4–7B models in VRAM, ×15–27 when BF16 would spill, and a 114 GB model at 57.1 tok/s on a 32 GB budget.",
+        "The format is its own — transformers and vLLM cannot read .amaf — and CUDA megakernels build from source, so this is a trial, not a drop-in."
+      ],
+      "image": "img/amafloat-lossless-bf16-compression.jpg",
+      "problem": "Local inference runs into a wall with a number on it: VRAM. A model that does not fit either does not run, or spills and crawls. The standard answer is quantization — store weights in fewer bits — and it works, at a price everyone quietly pays: the model you run is no longer quite the model that was released. Quality loss is usually small, sometimes not, and calibration data, group sizes and scheme choices turn 'run it locally' into a small research project per model. Meanwhile the weights themselves are wasteful: BF16 values are not uniformly distributed, so a large fraction of their bits carry little information. Compression theory noticed this long ago; inference runtimes mostly did not, because decoding compressed weights fast enough, inside the kernel, is the hard part.",
+      "solution": "AmaFloat is an Apache-2.0 lossless BF16 compression format plus inference runtime, written across Rust, CUDA, Vulkan and Metal. Weights are Huffman-coded to roughly 67% of BF16 size, the roundtrip is verified bit-identical by SHA-256, and decoding happens inside the GPU kernel during inference — so the model computes with exactly its original weights, and the memory saving is real rather than borrowed from quality. There is no calibration step because there is nothing to calibrate: lossless is lossless. It ships an OpenAI-, Ollama- and Anthropic-compatible server, and the same trick applies beyond language models — the maintainer reports VRAM savings for ComfyUI/diffusion work and a text-to-speech model running at 1.8× real time on a 4 GB card.",
+      "benefit": "The benefit is a bigger model in the same card, or the same model faster, without the quality asterisk. A one-third VRAM cut is often exactly the gap between 'fits with room for context' and 'spills and dies' — and when BF16 would spill, the maintainer's reported speedup is not percent but multiples: 15–27×. The demonstration that travelled — an unquantized Qwen4-35B-A3B, 114 GB of weights, running on a 4 GB laptop GPU by streaming from SSD at about 7 tokens per second, and at 57.1 tok/s within a 32 GB GPU budget — is a party trick with a serious point: the boundary of what runs locally moves. For a team whose local executor or image pipeline is VRAM-bound, bit-exact headroom beats another quantization compromise.",
+      "apply": "Trial it on a model you already run, isolated, before any large download. First verify the core claim yourself: identical outputs — ideally identical logits — against plain BF16 on fixed prompts. Then measure tokens per second and actual VRAM on your GPU, not the maintainer's RTX 5080. Only if bit-exactness and speed both hold should you test the spill regime or a model a class larger than your card normally allows. Budget for friction: the .amaf format is its own, so your existing transformers or vLLM pipeline cannot read these files, and CUDA megakernel builds come from source. Treat the compatible server as the integration surface and keep your current runtime as the fallback.",
+      "stats": [
+        {
+          "value": "~67%",
+          "label": "Compressed size vs BF16, Huffman-coded with SHA-256 bit-identical roundtrip"
+        },
+        {
+          "value": "+17–27%",
+          "label": "Maintainer-reported decode speedup on 4–7B models already in VRAM (RTX 5080 16 GB)"
+        },
+        {
+          "value": "×15–27",
+          "label": "Maintainer-reported speedup when plain BF16 would spill out of VRAM"
+        },
+        {
+          "value": "57.1 tok/s",
+          "label": "114 GB Qwen4-35B-A3B within a 32 GB GPU budget, maintainer/community reported"
+        }
+      ],
+      "details": [
+        {
+          "heading": "How lossless beats quantization — when it can",
+          "body": "Quantization is lossy compression with a quality budget; Huffman coding is lossless compression with a size floor set by the data's actual entropy. BF16 weights cluster, so their true information content is well below 16 bits each — AmaFloat's ~67% figure is that gap, harvested. The engineering feat is not the coding, which is textbook, but decoding inside the GPU kernel at inference speed, so the saving does not cost a decompression pass over memory you were trying to save. The honest limit: 67% is what entropy gives you. Quantization to 4 bits gives far more shrinkage, at quality cost. These are complements, not rivals — but only one of them lets you say the model is unchanged."
+        },
+        {
+          "heading": "Reading the benchmark claims honestly",
+          "body": "Sort the numbers by regime. In-VRAM speedups of 17–27% on 4–7B models come from moving fewer bytes per token — plausible, and the maintainer's RTX 5080 figures. The 15–27× spill numbers compare against a pathological baseline, BF16 thrashing out of VRAM; real, but they measure rescue, not magic. The 35B demonstrations — 57.1 tok/s in a 32 GB budget, roughly 7 tok/s streamed from SSD on a 4 GB RTX 3050 — prove fit, not comfort, and the SSD run's logits were not compared against a reference. None of this is independently verified by us. The claim that matters most, bit-identical weights, is also the easiest to check yourself, which is how a trial should start."
+        },
+        {
+          "heading": "Compared honestly: quantize, offload, or compress",
+          "body": "Quantization fits when you need maximum shrinkage and accept a slightly different model; the ecosystem support is unmatched. CPU/SSD offload fits when any speed is better than none and quality must stay exact; it usually crawls. AmaFloat fits the middle: exact weights, one-third less VRAM, faster decode in the regimes reported — for users whose wall is fit, not flops. The risk column: a young, mostly single-maintainer project, its own .amaf format that transformers and vLLM cannot read, CUDA builds from source, and a runtime you must adopt wholesale rather than a file format your stack already speaks. Fit it to a contained executor or a dedicated inference box first, not as a rip-and-replace of a working pipeline."
+        },
+        {
+          "heading": "Beyond chat models",
+          "body": "The same compression applies wherever BF16 weights dominate memory. The maintainer reports VRAM savings in ComfyUI/diffusion workflows — image generation is as VRAM-bound as language models — and Qwen3-TTS running at 1.8× real time on a 4 GB card, which matters for audiobook-style pipelines where narration must outrun playback. The OpenAI-, Ollama- and Anthropic-compatible server means existing clients can point at it without code changes, lowering the trial cost. Each of these is a separate claim to verify on your hardware, but together they suggest a general memory technique rather than a one-model stunt — the kind of thing that, if it holds, gets absorbed into every runtime eventually."
+        },
+        {
+          "heading": "A phased trial that proves or kills it",
+          "body": "Phase 0, correctness: one model you already run, fixed prompts, compare outputs and logits against BF16; any divergence ends the trial, because exactness is the whole pitch. Phase 1, performance: tokens per second and peak VRAM on your GPU, in-VRAM first, then a configuration that would spill in BF16. Phase 2, reach: a model one class above your card's comfort, or the diffusion/TTS path if that is your wall, through the compatible server with your current runtime kept as fallback. Each phase has a kill criterion stated in advance, and none requires trusting the maintainer's benchmarks — which is exactly how a young, promising runtime should be adopted."
+        }
+      ],
+      "checklist": [
+        "Pick a model you already run in BF16 and fix a set of test prompts before installing anything.",
+        "Verify bit-exactness yourself: identical outputs or logits vs BF16 — divergence ends the trial.",
+        "Measure tok/s and peak VRAM on your own GPU, in-VRAM and spill regimes separately.",
+        "Budget for source builds (CUDA megakernels) and the .amaf format your current stack cannot read.",
+        "Integrate through the OpenAI/Ollama/Anthropic-compatible server, keeping your current runtime as fallback."
+      ],
+      "caveats": "We have not run AmaFloat; this is based on project material read December 31, 2026, including its Show HN discussion December 29–30. All performance figures are maintainer/community-reported and not independently verified; the 35B SSD-streamed run's logits were not compared to a reference. The project is young and mostly single-maintainer, .amaf is a bespoke format, and CUDA megakernels build from source. Verify exactness on your hardware before believing any speed claim.",
+      "source_name": "AmaLS367/AmaFloat on GitHub",
+      "source_url": "https://github.com/AmaLS367/AmaFloat"
+    },
+    {
+      "slug": "openai-speech-endpoint-migration-opportunity",
+      "date": "2026-12-31",
+      "category": "Opportunities",
+      "kicker": "Six days to the deadline",
+      "title": "Opportunity: OpenAI's Speech Endpoint Dies January 6 — Sell the Vendor-Neutral Voice Migration",
+      "summary": "The verdict: this is a ship-fast-or-skip service opportunity with a durable product behind it. Every model on OpenAI's /v1/audio/speech endpoint — tts-1, tts-1-hd, gpt-4o-mini-tts and snapshots — shuts down January 6, 2027, and the named replacement does not run on that endpoint: it is a Realtime-API workflow change with different chunking and billing. Costs move at the same time, and the obvious alternative reprices the same week. Nobody vendor-neutral scans a repo for dying model IDs, prices the same manuscript per finished hour across providers, A/Bs voices on the customer's own text, and lands a provider-agnostic adapter. Start as a done-for-you sprint at a proposed $49–99; the lasting product is an AI-API deprecation and price-change watchdog at a proposed $19 a month.",
+      "hook": "The endpoint dies January 6. The replacement is a different API, not a new name.",
+      "takeaways": [
+        "All /v1/audio/speech models shut down January 6, 2027, and the named replacement requires a Realtime-API migration — different chunking, different billing.",
+        "The money moves too: tts-1 was $15 per 1M characters (~$0.90/finished hour); the replacement bills ~$1.44/hr, and Gemini TTS doubles January 1.",
+        "The gap is vendor-neutral help: repo scan, per-finished-hour pricing on real text, voice A/B, adapter PR — proposed $49–99 sprint, then a $19/mo watchdog."
+      ],
+      "image": "img/openai-speech-endpoint-migration-opportunity.jpg",
+      "problem": "Indie developers and small products built narration on a simple contract: send text to /v1/audio/speech, get audio back. Audiobook tools, course platforms, podcast generators and YouTube voiceover pipelines all sit on it. On January 6, 2027, every model on that endpoint — tts-1, tts-1-hd, gpt-4o-mini-tts and their snapshots — shuts down. The trap is that the named replacement, gpt-realtime-2.1-mini, does not run on that endpoint at all. It lives in the Realtime API, which means new session handling, different chunking behaviour and token-based billing: a workflow migration wearing a model swap's clothes. Teams that budgeted an afternoon for a string change are about to discover a project, days before the deadline, during the holiday week.",
+      "solution": "The product is a vendor-neutral migration sprint, sold done-for-you while the deadline burns. It scans the customer's repo for dying model IDs and speech-endpoint usage, prices their actual manuscript or chapter catalogue per finished hour across candidate providers, and produces a voice A/B pack rendered from their own text — because voice identity, not price, is the real switching cost. Then it lands a provider-agnostic adapter as a pull request for human approval, with a fallback provider wired in, and states the cost delta plainly. Proposed pricing is $49–99 one-time this week. After the deadline, the same machinery generalises into a watchdog: continuous scanning for deprecated model IDs and price changes across AI APIs — text-to-speech today, language and image models next — at a proposed $19 a month.",
+      "benefit": "For the customer, the benefit is certainty under deadline: they learn what breaks, what each replacement actually costs on their text, and what the new voice sounds like reading their words, before committing. Per-finished-hour pricing is the honest unit — vendors bill per character, per token and per minute, and only a common denominator exposes the real delta. For the seller, the sprint is a wedge into a recurring problem: AI APIs deprecate models and reprice constantly, and every vendor's migration guide sells that vendor. A neutral watchdog that watches the whole calendar — January alone is full of these deadlines — is the durable asset, and each sprint customer is a pre-sold subscriber who has already felt the pain once.",
+      "apply": "Sell the sprint first, build the platform later. This week: a landing page stating the January 6 deadline and the deliverables, outreach where narration-tool builders gather, and manual delivery — scan, cost table, voice pack, adapter PR — for the first handful of customers at the proposed price. Never promise an identical voice; promise an honest comparison on their text and a working adapter. Capture every deprecated ID and price you encounter into the watchdog's seed database. If sprint customers convert to the proposed $19 monthly watchdog, you have a product; if they only wanted the one rescue, you still got paid to learn the market. Six days is the whole window — ship fast or skip.",
+      "stats": [
+        {
+          "value": "Jan 6, 2027",
+          "label": "Shutdown for every model on /v1/audio/speech, including tts-1, tts-1-hd and gpt-4o-mini-tts"
+        },
+        {
+          "value": "$0.90 → ~$1.44",
+          "label": "Per finished hour: tts-1 at $15/1M characters vs replacement at $20/1M audio-output tokens"
+        },
+        {
+          "value": "$9 → $18",
+          "label": "Gemini 3.8 Flash TTS per 1M audio tokens from January 1 — the cheap alternative doubles the same week"
+        },
+        {
+          "value": "$49–99 / $19",
+          "label": "Proposed sprint price this week, then proposed monthly watchdog — proposals to test, not market data"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Why this is a migration, not a model swap",
+          "body": "The detail that creates the market: the replacement does not accept the same requests. Moving from a request/response speech endpoint to the Realtime API changes how text is chunked, how audio streams back, how errors surface and how billing is counted — characters become audio-output tokens. Code that assumed a file per paragraph now manages sessions. Pricing comparisons must be rebuilt from scratch: tts-1 at $15 per million characters worked out near $0.90 per finished hour, tts-1-hd was $30, the replacement's $20 per million audio tokens lands near $1.44 an hour, and ElevenLabs lists Flash at $40 and its flagship at $80 per million characters. Every number needs re-deriving on the customer's own text, which is precisely the work being sold."
+        },
+        {
+          "heading": "The alternative reprices the same week",
+          "body": "The natural escape — switch to the other cheap provider — closes at the same moment. Gemini 3.8 Flash TTS doubles on January 1, from $9 to $18 per million audio tokens, roughly $0.81 to $1.62 per finished hour. So the week of the shutdown is also the week the comparison table changes underneath everyone making the decision. That coincidence is the watchdog's founding argument in miniature: deprecations and price changes cluster, they are announced in vendor docs nobody re-reads, and the cost of discovering them late is a broken product or a doubled bill. A service that watches the calendar and prices the alternatives neutrally sells the thing every vendor guide structurally cannot."
+        },
+        {
+          "heading": "Compared honestly: who else fills this gap",
+          "body": "Each vendor's migration guide fits that vendor's destination and no other; following one is choosing a supplier, not evaluating. Generic AI consultants fit large engagements, not a $49–99 rescue with a six-day clock. Doing it yourself fits teams with spare engineering time this week — the scarcest resource in the story. The neutral sprint fits indie and small-product builders whose narration is load-bearing and whose week is already full. The risks are honest ones: the window is days, voice identity can never be promised identical, and a platform could bundle deprecation alerts free. Speed and the watchdog conversion are the defence; this is a wedge, not a moat, and should be priced and built like one."
+        },
+        {
+          "heading": "Voice identity is the real switching cost",
+          "body": "Price tables decide budgets; voices decide products. An audiobook series, a course catalogue or a channel's narration has a sound customers recognise, and no replacement model reproduces it exactly. That is why the A/B pack — candidate voices reading the customer's own chapter, side by side — is the emotional centre of the sprint: it converts an abstract deprecation into a listenable choice, made before the deadline forces it. It also sets honest expectations. The deliverable is not 'the same voice, new vendor'; it is 'here is what each option sounds like on your words, what it costs per finished hour, and an adapter that lets you switch again when the next deadline lands.'"
+        },
+        {
+          "heading": "From sprint to watchdog",
+          "body": "Phase 0, this week: manual sprints — repo scan, cost table, voice A/B, adapter PR — sold at the proposed $49–99, delivered by hand, every deprecated ID and price logged. Phase 1: productise the scan and pricing into the watchdog at the proposed $19 a month, covering language and image model deprecations alongside speech, with alerts before deadlines rather than after. Phase 2: adapter generation and one-click migration pull requests as the premium tier. The January calendar is full of model deadlines, so the watchdog's first month sells itself to anyone the sprint rescued. If conversion fails, the sprint revenue still funded the lesson — service-first is how you test a deadline market without building a platform on a guess."
+        }
+      ],
+      "checklist": [
+        "Publish the sprint offer now: January 6 deadline, deliverables, proposed $49–99 price, limited slots.",
+        "Build the repo scan for dying model IDs and /v1/audio/speech usage; deliver the first ones by hand.",
+        "Price each customer's real text per finished hour across providers — never quote vendor units alone.",
+        "Render a voice A/B pack from the customer's own chapter; never promise an identical voice.",
+        "Land a provider-agnostic adapter PR with fallback, and offer the $19/mo watchdog at handover."
+      ],
+      "caveats": "Shutdown dates and model names come from OpenAI's API reference read December 31, 2026; prices are from vendor pages and a third-party cost comparison read the same day, and all can change. Per-finished-hour figures are conversions, so actual costs depend on text and speaking rate. The $49–99 sprint and $19 monthly figures are proposed pricing, not observed market data, and willingness to pay is untested. With six days to January 6, this is explicitly ship-fast-or-skip; the durable claim is the watchdog, not the single deadline.",
+      "source_name": "OpenAI API reference — speech endpoint",
+      "source_url": "https://developers.openai.com/api/reference/resources/audio/subresources/speech"
+    },
+    {
       "slug": "harness-interrupted-tool-calls",
       "date": "2026-12-31",
       "category": "Tools",
