@@ -1,6 +1,65 @@
 {
   "articles": [
     {
+      "slug": "silent-tool-failures-fictional-test",
+      "date": "2027-01-01",
+      "category": "Tools",
+      "kicker": "A preprint submitted December 30, 2026 planted silent tool failures - wrong values in the normal format, no error - in real tasks and in a fictional copy where every name is invented. With a backup tool available but no warning, agents recovered in 45% of real runs and only 6% of fictional ones. The gap is memory, not recovery skill. One short flag naming the wrong result won back most of the loss - but a false flag on a correct result could cost over 40 points.",
+      "title": "Silent Tool Failures: Your Agent Looks Like It Recovers Because It Already Knows the Answer",
+      "summary": "Panthi et al. (arXiv:2612.47719, submitted Dec 30, 2026) injected silent failures into ToolHop's multi-step tool tasks and a fictional copy with invented names and shifted years, making later tools agree with the wrong value. Clean success was similar (88% real, 82% fictional), but with a named backup tool and no message, three models pooled succeeded in 45% of real runs versus 6% of fictional runs; stronger models showed the same split (48-63% real, at most 9% fictional). When later tools exposed the failure with 'not found', fictional recovery jumped to about 60% and the gap mostly closed. A short flag telling the agent which result is wrong restored most lost success in ToolHop, ALFWorld household tasks and HotpotQA search, while merely pointing to a backup tool barely helped on fictional tasks (7.5% vs 70.2% with a flag). False alarms are the price: a flag on a correct result cost two of six models over 40 points on fictional tasks, though naming the fix cut that cost to about 3 points. Lesson: test recovery on private or fictional data the model cannot recall, and build the detector, not just the backup.",
+      "hook": "Your agent's error-recovery eval probably flatters it. If the tasks ask about real films, real companies or real people, a model that 'recovers' from a broken lookup may simply be remembering the answer the tool failed to return - and in production, where tools serve private records, fresh prices and your own database, that memory does not exist. This study makes the flattery measurable by running the identical failure in two worlds: one the model knows, one invented. The same agent, same backup tool, same wrong value format - 45% recovery in the known world, 6% in the invented one. That 39-point gap is the part of your recovery score that will not show up when the data is yours. The encouraging half: agents are not helpless without memory. Tell them which result is wrong and they find another route, winning back most of the loss across three different settings. The work, then, is not teaching the agent to recover. It is building something that notices the silent failure and says so - without crying wolf on correct results.",
+      "takeaways": [
+        "Silent failure = wrong value, normal format, no error. With backup available and no warning: 45% recovery on real tasks, 6% on fictional copies.",
+        "Clean success was close (88% vs 82%), so the gap is memory, not task difficulty; stronger models showed the same split.",
+        "When a later tool said 'not found' for the wrong value, fictional recovery rose to ~60% - exposure, not intelligence, closes the gap.",
+        "A short flag naming the wrong result won back most lost success in ToolHop, ALFWorld and search; pointing at a backup alone did not (7.5% fictional).",
+        "False alarms hurt: flagging a correct result cost two of six models over 40 points; naming the fix in the flag cut the cost to ~3 points.",
+        "Test recovery on fictional or private data, measure false-alarm cost on your deployed model, and make unknown inputs return explicit 'not found'."
+      ],
+      "image": "img/silent-tool-failures-fictional-test.jpg",
+      "problem": "Agents act on what tools return, and the dangerous failure is not the timeout or the 500 - it is the plausible wrong value: the wrong customer, the date shifted by a timezone, the stale price, all in the expected format with a success status. Later steps then build on it, and if the same shared code serves several tools, every downstream tool corroborates the error. Teams test recovery for this, but usually on public facts, where the model may already know the true value and quietly override the tool. That override looks like robustness in the eval and disappears in production, because production tools serve exactly the data the model cannot know: private records, recent changes, internal IDs. Worse, trusting memory over the tool is not even desirable there - the same habit replaces correct private values with memorized wrong ones. So the real problem is twofold: recovery scores measured on known facts overstate production recovery, and without something that detects the wrong value, the agent almost never doubts a well-formatted result on its own.",
+      "solution": "The paper's method is a fictional twin: take your tool-use tasks, invent every name, shift every year, and inject the same silent failure in both worlds, with later tools agreeing with the wrong value and a backup tool able to supply the right one. Whatever recovery survives in the fictional world is real recovery; the rest was memory. The authors release the fictional ToolHop tasks, the builder code and all runs. On top of that testbed they measure messages: a flag that names which result is wrong, a flag that also names the fix, a check request, and a mere pointer to the backup. The flag wins back most of the loss (fictional ToolHop 5.5% to 70.2%, recovering 85% of the drop; similar in ALFWorld and search), the check request comes close, and the pointer fails where memory cannot help. Translated to a product: you need a monitor - schema checks, cross-source agreement, invariant rules - that can flag a specific result as wrong and name the recovery route, plus tools that answer 'not found' explicitly for unknown inputs instead of inventing a plausible neighbour, because that single behaviour lifted fictional recovery from 6% to about 60% with no monitor at all.",
+      "benefit": "The benefit is an honest number and a buildable target. The fictional-twin test tells you how much of your recovery score is memory before your users do, using tasks you can generate from your own eval set. The flag results tell you where to invest: not in a smarter agent prompt, and not merely in redundant tools - a backup the agent is only pointed at was nearly useless on fictional tasks, and even agents that fetched the correct backup value often kept the wrong first answer. Investment belongs in detection and in the wording of the alert: name the wrong result, name the fix, and the same message that recovers most failures also becomes cheap when it is wrong (about 3 points instead of 31 pooled on fictional tasks). There is also a free win hiding in tool design: explicit not-found responses convert silent failures into visible ones, which agents already handle far better. Finally, the false-alarm measurements give monitor builders a break-even discipline: a detector only helps if what it wins back on failed tasks exceeds what its false alarms lose on correct ones, measured on the model you actually deploy.",
+      "apply": "First, rebuild one recovery eval as a fictional twin: rename every entity, shift dates and IDs, plant a wrong-but-well-formatted value early, make later tools agree with it, and keep a backup route available. Report real and fictional recovery side by side; treat the fictional number as your production estimate for private data. Second, audit your tools for silent-failure shapes: unknown input returning the nearest match, missing fields defaulting to the first record, timezone or unit shifts that every related tool repeats because they share formatting code. Make unknown inputs return an explicit not-found, and break shared-code corroboration where a second source should be independent. Third, if you add a monitor, make its message a flag with a fix: which result is wrong, and which tool or check supplies the right value - not a general 'be careful' instruction, which prior work shows also suppresses trust in correct results. Fourth, measure the false alarm before shipping: run the flag on correct results with your deployed model, since cost varied from 3 to 46 points by model, and set your detector threshold so expected wins beat expected false-alarm losses at your real failure rate. Fifth, give the agent step budget to redo work after a flag, and log every flag and override so you can see whether agents keep the wrong first answer even after fetching the right one. Keep the boundary in view: where retrying the same tool cannot work and another route must be found, flags won back little, so pair detection with genuinely independent recovery paths, not just a second call to the same source.",
+      "stats": [
+        {
+          "value": "45% vs 6%",
+          "label": "Recovery with a backup tool and no warning, real vs fictional ToolHop (three models pooled; clean 88% vs 82%)"
+        },
+        {
+          "value": "5.5% to 70.2%",
+          "label": "Fictional ToolHop success after a flag naming the wrong result - 85% of the lost success won back"
+        },
+        {
+          "value": "7.5% vs 70.2%",
+          "label": "Fictional recovery when merely pointed at the backup vs told which result is wrong"
+        },
+        {
+          "value": "31 to ~3 points",
+          "label": "Pooled false-alarm cost on fictional tasks, flag alone vs flag that also names the fix"
+        }
+      ],
+      "details": [
+        {
+          "heading": "What to check before you call it done",
+          "body": "This is a preprint (arXiv:2612.47719v1, submitted Dec 30, 2026), not peer-reviewed, so treat exact percentages as author-reported. The flags were always correct and named the exact failed call - ideal detection - so a real monitor that misses failures or flags the wrong call will win back less, and the study ran no monitor itself. Main ToolHop runs made later tools agree with the wrong value; how often real servers do that is unknown, and with later tools unchanged most of the real/fictional gap disappears, so the memory result applies to failures that stay silent. Only ToolHop has both worlds; invented names look less natural than real ones, 21 defective fictional tasks were found in an audit chosen after seeing pass rates, and ALFWorld's near-zero unaided recovery is partly by construction. Each message had one wording, a 'may be wrong' flag is untested, models ran at differing reasoning settings, and one model's false-alarm cost is partly a reply-token cap. ToolMaze is the boundary case: a flag won back most of the loss when a retry worked (flag share 0.73 on transient faults) but little when the agent had to find another route (0.09 on persistent faults). The directional findings - memory inflates recovery scores, naming the wrong result enables recovery, false alarms need measuring - are consistent across settings and model families. Facts are from the arXiv HTML of the paper, read Jan 1, 2027; we have not run fictional ToolHop."
+        }
+      ],
+      "checklist": [
+        "Build a fictional twin of one recovery eval: invented names, shifted dates/IDs, same planted silent failure.",
+        "Report real and fictional recovery side by side; use the fictional number for private-data planning.",
+        "Make unknown tool inputs return explicit 'not found' instead of a plausible nearest value.",
+        "Find shared code that makes several tools corroborate the same wrong value; add an independent check.",
+        "Write monitor alerts as flag-plus-fix: which result is wrong, and which route supplies the right value.",
+        "Measure false-alarm cost on correct results with your deployed model before enabling flags.",
+        "Set detector thresholds by break-even: wins on failed tasks must beat false-alarm losses at your failure rate.",
+        "Give agents step budget to redo work after a flag, and log flags, overrides and kept wrong answers."
+      ],
+      "caveats": "Facts are from Panthi et al., 'LLM Agents Recover from Silent Tool Failures When Told or When They Know Better' (arXiv:2612.47719v1, submitted December 30, 2026), read January 1, 2027. It is a preprint with author-reported measurements; flags assumed ideal detection, later tools were made to agree with the wrong value in main runs, and no real monitor was tested. We have not run fictional ToolHop.",
+      "source_name": "Panthi et al., LLM Agents Recover from Silent Tool Failures When Told or When They Know Better, arXiv:2612.47719 (submitted Dec 30, 2026), read Jan 1, 2027",
+      "source_url": "https://arxiv.org/abs/2612.47719v1"
+    },
+    {
       "slug": "bloodmotion-html-to-video",
       "date": "2026-12-31",
       "category": "Tools",
@@ -14534,5 +14593,5 @@
       "source_url": "https://github.com/Supersynergy/agent-token-saver"
     }
   ],
-  "generated_at": "2026-12-31T08:22:00-06:00"
+  "generated_at": "2027-01-01T08:22:00-06:00"
 }
