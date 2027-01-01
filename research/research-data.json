@@ -1,6 +1,144 @@
 {
   "articles": [
     {
+      "slug": "oxmcp-mcp-as-folder",
+      "date": "2027-01-01",
+      "category": "Tools",
+      "kicker": "MCP servers as a folder",
+      "title": "OxMCP: Mount MCP Servers as a Folder, and Stop Paying Schema Tokens for Tools You Never Call",
+      "summary": "The verdict: OxMCP is the cleanest answer yet to a tax every agent team quietly pays. This Apache-2.0 Rust tool mounts MCP servers as a read-only folder: tools become shell commands with on-demand --help, results pipe through jq or head before they ever enter context, and idle servers stay asleep behind a saved catalog. In the author's benchmark with 100 simulated servers and 300 tools, discovery fell from 32,502 tokens to 1,043 — 97% fewer — first result arrived in 221ms instead of 4.06 seconds, and memory dropped from 2,697 to 51 MiB. The honest caveat is in its own README: at just 18 tools, a deferred-search proxy and mcp2cli beat it on discovery tokens. The win scales with catalog size, which is exactly where agent teams are heading.",
+      "hook": "Your tools live in a folder now. You only pay for the ones you open.",
+      "takeaways": [
+        "OxMCP mounts MCP servers as a read-only folder: tools are shell commands, --help is on demand, and idle servers sleep behind a saved catalog.",
+        "Author's benchmark, 100 simulated servers / 300 tools: discovery 32,502 to 1,043 tokens, first result 4.06s to 221ms, memory 2,697 to 51 MiB.",
+        "At only 18 tools, deferred search and mcp2cli beat it on discovery tokens — this is a large-catalog win, not a small-setup one."
+      ],
+      "image": "img/oxmcp-mcp-as-folder.jpg",
+      "problem": "Every MCP server you connect charges rent before any work starts. Its tool schemas — names, descriptions, parameter shapes — are loaded into the prompt so the model knows what exists, and that cost is paid on every turn, for every builder, whether or not a given tool is ever called. Connect a bridge, a board, a search index, a graph store and a code graph, and the fixed schema tax quietly becomes a meaningful slice of every context window. Worse, the tax buys discovery in the most expensive possible way: the model reads everything up front instead of looking things up when needed. Then results compound it — a large tool reply lands in context whole, even when the agent needed three fields from it. The interface was designed for correctness, not for token economy, and teams with many servers feel both costs daily.",
+      "solution": "OxMCP changes the shape of discovery. It is an Apache-2.0 Rust tool, created December 9 with version 0.5.0 on December 26, that mounts MCP servers as a read-only folder. Tools appear as shell commands; asking for --help reveals one tool's interface on demand, the way a human explores a command-line tool, instead of every schema arriving pre-loaded. Because tools are commands, their output is ordinary stdout: pipe it through jq to extract fields, or head to cap it, before anything enters the model's context. Idle servers stay asleep behind a saved catalog, so a large tool collection does not mean a large fleet of running processes. Discovery becomes navigation — list, look, run — which is precisely the interaction pattern models are already good at with filesystems.",
+      "benefit": "The benefit is that catalog size stops being a prompt-size decision. In the author's December 24 benchmark — 100 simulated servers, 300 tools — discovery cost fell from 32,502 tokens to 1,043, a 97% reduction, while the first result arrived in 221 milliseconds against 4.06 seconds, and memory use fell from 2,697 MiB to 51. Those are simulated servers and the author's own measurements, but the direction is structural, not tuned: navigating a folder costs roughly what you look at, while pre-loading schemas costs everything you own. Result filtering is the second, quieter win. Shell-filtering a huge bridge or board reply down to the fields that matter is the same discipline that prevents truncation surprises — except here it happens before context, by design, every time.",
+      "apply": "Trial it read-only and beside your current wiring, never instead of it. Mount one read-only MCP server on a Linux machine — the folder mount leans on FUSE — and run a fixed set of ten lookups you actually make, the bridge and board queries of a normal day, both through your current path and through OxMCP. Compare three numbers: discovery tokens, result tokens after filtering, and latency. Keep write tools out of the trial entirely; the read-only mount is a safety feature, and the first question is whether discovery economics hold on your catalog, not whether you can replace every integration. If your catalog is small, expect the README's caveat to apply and measure anyway — knowing your crossover point is the deliverable.",
+      "stats": [
+        {
+          "value": "32,502 → 1,043",
+          "label": "Discovery tokens in the author's benchmark: 100 simulated servers, 300 tools — 97% fewer"
+        },
+        {
+          "value": "4.06s → 221ms",
+          "label": "Time to first result in the same author-run benchmark"
+        },
+        {
+          "value": "2,697 → 51 MiB",
+          "label": "Memory use, idle servers asleep behind a saved catalog instead of running"
+        },
+        {
+          "value": "18 tools",
+          "label": "Catalog size where the README concedes deferred search and mcp2cli win on discovery tokens"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Why a folder beats a schema dump",
+          "body": "Filesystems solved lazy discovery decades ago: a directory listing is cheap, opening a file is explicit, and nobody reads the whole disk to find one document. OxMCP applies that contract to tools. The catalog tells the agent what exists at folder-listing prices; --help prices one tool's interface only when that tool is a candidate; execution prices the result, filtered. Compare the incumbent contract, where the full schema of every connected server is re-read on every turn as insurance against a call that may never come. The folder model also degrades gracefully: a sleeping server costs a catalog entry, not a process, so adding the fiftieth integration is a listing change rather than a resource commitment."
+        },
+        {
+          "heading": "Result filtering is half the product",
+          "body": "Discovery tokens get the headline, but result tokens are where context actually dies. A board listing, a search response or a graph neighbourhood can be enormous, and under the usual wiring all of it enters context because the tool returned it. When tools are shell commands, the agent composes the filter before the output exists: jq for the three fields that matter, head for a cap, grep for the line that answers the question. That is not a new capability — it is the oldest Unix habit — but it only becomes available when the tool interface is a command line instead of a structured call whose payload you must swallow whole. Teams that have fought truncated or oversized tool replies will recognise the shape immediately."
+        },
+        {
+          "heading": "Compared honestly: deferred search, mcp2cli, OxMCP",
+          "body": "Deferred-search proxies fit small-to-medium catalogs: they keep schemas out of the prompt until a search surfaces the relevant tool, and at 18 tools the OxMCP README itself says such a proxy, and mcp2cli, beat it on discovery tokens. mcp2cli fits teams that want command-line access to MCP tools without a mount. OxMCP fits the large-catalog end — many servers, many tools, idle most of the time — where folder navigation, sleeping servers and shell filtering compound. The risk column is youth: created December 9, version 0.5.0 on December 26, shown on Hacker News December 27, with a small star count at the time of reading. Fit it to read-only discovery first; a write path deserves a longer track record."
+        },
+        {
+          "heading": "What still needs testing",
+          "body": "The benchmark is the author's, on simulated servers, and simulation flatters whichever design the simulator understands best. Real servers have real startup costs, real auth, and real failure modes: what happens when a sleeping server wakes slowly, errors mid-call, or returns output that resists filtering? The read-only mount needs its own probe — confirm that write-shaped tools genuinely cannot mutate through it. And the crossover claim cuts both ways: if deferred search wins at 18 tools, find where your catalog crosses over, because that number decides whether this is your architecture or a curiosity. None of these questions requires faith; a fixed ten-lookup comparison answers most of them in an afternoon."
+        },
+        {
+          "heading": "A phased path",
+          "body": "Phase 0: mount one read-only server beside the current wiring and run ten fixed lookups both ways, recording discovery tokens, filtered result tokens and latency. Phase 1: if the economics hold, move the read-heavy, rarely-used servers — the long tail that inflates every prompt — behind the folder, keeping your hottest tools on the direct path. Phase 2: teach the team's habits the filtering reflex, jq and head before context, and revisit write tools only after the read path has a track record. Each phase is reversible, the catalog is just a folder, and nothing about the trial commits you to ripping out working integrations."
+        }
+      ],
+      "checklist": [
+        "Pick one read-only MCP server and mount it beside your current wiring — no write tools in the trial.",
+        "Run ten fixed, realistic lookups both ways; record discovery tokens, result tokens and latency.",
+        "Filter results with jq/head before context and measure what that alone saves.",
+        "Find your crossover: if your catalog is near 18 tools, compare against deferred search honestly.",
+        "Probe failure modes: slow wake, mid-call error, and confirm read-only really cannot mutate."
+      ],
+      "caveats": "We have not run OxMCP; this is based on the project material read January 1, 2027. All benchmark figures are the author's, from 100 simulated servers, and simulated catalogs may not match your servers' startup, auth or failure behaviour. The project is weeks old — created December 9, 2026, v0.5.0 December 26 — so interfaces may move. The folder mount assumes a Linux/FUSE environment. Verify the crossover point on your own catalog before treating the headline numbers as yours.",
+      "source_name": "anatolykoptev/oxmcp on GitHub",
+      "source_url": "https://github.com/anatolykoptev/oxmcp"
+    },
+    {
+      "slug": "sparecore-moe-gpu-ram-ssd",
+      "date": "2027-01-01",
+      "category": "Tools",
+      "kicker": "MoE across GPU, RAM and SSD",
+      "title": "SpareCore: A 35B MoE Model on a 4GB Laptop GPU, Reading Prompts 3.8x Faster Than llama.cpp",
+      "summary": "The verdict: SpareCore is worth a measured trial wherever a local model must live on modest hardware. This Apache-2.0 inference engine, at version 0.1.28 released January 1 for Windows with NVIDIA (Linux remains on 0.1.27), splits mixture-of-experts models across GPU, RAM and SSD, with experts rearranged so each one loads in a single SSD read, and offers an OpenAI-compatible server mode. On the author's one test laptop — a GTX 1650 with 4GB and 8GB of RAM — prompt reading for Qwen3.6-35B-A3B at 2-bit took 19.9 seconds against llama.cpp's best-setting 76.0 on a 4,372-token prompt, and a new 4-bit KV cache makes 30B Qwen3 models' cache 3.37x smaller past 4,096 tokens. Single-laptop vendor numbers, but measured on weaker hardware than most teams run.",
+      "hook": "The model does not fit the GPU. SpareCore stops asking it to.",
+      "takeaways": [
+        "SpareCore splits MoE models across GPU, RAM and SSD, experts rearranged for single SSD reads, with an OpenAI-compatible server mode.",
+        "Author's laptop (GTX 1650 4GB, 8GB RAM): 4,372-token prompt read in 19.9s vs llama.cpp best-setting 76.0s — 3.8x on Qwen3.6-35B-A3B 2-bit.",
+        "New 4-bit KV cache: 3.37x smaller past 4,096 tokens on 30B Qwen3 models — 296 vs 881 MB at 8,900 tokens."
+      ],
+      "image": "img/sparecore-moe-gpu-ram-ssd.jpg",
+      "problem": "Local inference on modest hardware fails in two places, and both hurt agent workloads specifically. The first is fit: a 30B-class model does not fit a 4GB or 8GB GPU, so it either does not run or spills into paths so slow the agent times out. The second is prompt reading. Agents carry long system prompts, tool descriptions and conversation history, and before the model generates a single token it must read all of it — on weak hardware that reading can take over a minute, paid again whenever the context changes. Mixture-of-experts models should be the answer, since only a few experts activate per token, but naive offloading fetches experts from disk in scattered pieces, and the storage system, not the GPU, becomes the bottleneck. The hardware most people own is exactly the hardware these models refuse to run well on.",
+      "solution": "SpareCore is an Apache-2.0 local-inference engine built around that reality. It splits MoE models across GPU, RAM and SSD, and — the detail that matters — rearranges experts on disk so each expert loads in a single SSD read instead of many scattered ones. Version 0.1.28, released January 1, 2027 for Windows with NVIDIA while Linux stays on 0.1.27, adds a 4-bit KV cache for 30B Qwen3 models that is 3.37x smaller past 4,096 tokens: 296 MB instead of 881 at 8,900 tokens, which is context length bought back from memory. An OpenAI-compatible server mode means existing clients can point at it without code changes, making it a drop-in candidate for the local-executor slot in a hybrid agent design where a cloud brain plans and a local model executes.",
+      "benefit": "The measured benefit is prompt reading, the agent tax. On the author's test laptop — a GTX 1650 with 4GB of VRAM and 8GB of system RAM, weaker than a typical team desktop — reading a 4,372-token prompt for Qwen3.6-35B-A3B at 2-bit took 19.9 seconds, against 76.0 seconds for llama.cpp at its best setting: 3.8x faster to first token on the exact operation agent loops repeat. The KV-cache shrink compounds it, because longer agent contexts stop evicting the memory the experts need. For a hybrid design — cloud model planning and reviewing, local Qwen executing — time-to-first-token on a long system prompt and cache size on a modest GPU are the binding constraints, and SpareCore's numbers, if they hold, move both.",
+      "apply": "Trial it as a server, head-to-head, on hardware you own. Take the same Qwen GGUF and the same roughly 4,000-token agent prompt you actually use, and run it through SpareCore's server mode against your current llama.cpp or Ollama path. Measure time-to-first-token, tokens per second, and — the number vendors never headline — answer agreement across twenty fixed tasks, because a faster model that answers differently is a different model. Note the platform split before you start: 0.1.28 is Windows with NVIDIA, Linux is still 0.1.27, so a Linux trial tests the previous release. Keep your current runtime as the fallback and treat agreement, not speed, as the gate.",
+      "stats": [
+        {
+          "value": "19.9s vs 76.0s",
+          "label": "Prompt reading, 4,372 tokens, Qwen3.6-35B-A3B 2-bit: SpareCore vs llama.cpp best setting, author's GTX 1650 4GB laptop"
+        },
+        {
+          "value": "3.37x smaller",
+          "label": "New 4-bit KV cache on 30B Qwen3 models past 4,096 tokens"
+        },
+        {
+          "value": "296 vs 881 MB",
+          "label": "KV cache size at 8,900 tokens with the 4-bit cache vs before"
+        },
+        {
+          "value": "0.1.28",
+          "label": "Released January 1, 2027 for Windows+NVIDIA; Linux remains on 0.1.27"
+        }
+      ],
+      "details": [
+        {
+          "heading": "Why expert layout is the whole game",
+          "body": "A mixture-of-experts model activates only a few experts per token, which makes disk-resident experts viable — if fetching one is cheap. Scattered storage makes it expensive: an expert split across many small reads pays seek and queueing costs that dwarf the transfer itself, and the GPU idles waiting on storage. Rearranging experts so each loads in a single SSD read converts the problem from random access to streaming, which is what SSDs are good at. That single design decision is the difference between offloading as a demo and offloading as a runtime. It also explains why prompt reading, which touches many experts in sequence, is where the measured win shows up first."
+        },
+        {
+          "heading": "Reading the numbers honestly",
+          "body": "Sort the claims by strength. The 19.9 versus 76.0 second prompt-read comparison is concrete — same laptop, same 4,372-token prompt, llama.cpp at its best setting rather than a strawman — but it is one laptop, one model, one quantization, measured by the author. The 2-bit default model is less accurate than higher-bit versions, so part of the speed story is a quality trade the headline does not carry. The KV-cache figures, 3.37x smaller and 296 versus 881 MB at 8,900 tokens, are arithmetic you can verify by watching memory. And the Qwen4 family is not yet supported, which bounds which models this applies to today. Promising, specific, and entirely vendor-measured: the correct response is a replication, not belief."
+        },
+        {
+          "heading": "Compared honestly: llama.cpp, Ollama, SpareCore",
+          "body": "llama.cpp fits everywhere: the broadest model support, every platform, the baseline everyone measures against — and on this laptop, at its best setting, it read the prompt in 76.0 seconds. Ollama fits teams that want packaging and a friendly server over raw control. SpareCore fits the specific corner where an MoE model must run across GPU, RAM and SSD on weak hardware and prompt-reading speed decides whether the agent loop feels alive. The risk column: a 0.1.x version number, a platform split where Linux lags a release, a 2-bit default with an accuracy cost, and no Qwen4 support yet. Fit it to a contained local-executor trial, not as a rip-and-replace of a working inference stack."
+        },
+        {
+          "heading": "What still needs testing",
+          "body": "Answer agreement is the unmeasured variable: twenty fixed tasks through both runtimes, scored the same way, tells you whether 2-bit speed costs correctness on work you care about. Generation speed after the prompt is read needs its own number, since agents pay both. Sustained behaviour matters too — thermals on a laptop GPU, SSD wear from constant expert streaming, and behaviour when RAM pressure from other processes competes with the expert cache. The OpenAI-compatible server mode should be probed for the unglamorous details: streaming, error shapes, and what happens under a second concurrent request. Each is a small, decisive test; together they decide whether the headline survives contact with your workload."
+        },
+        {
+          "heading": "A phased path",
+          "body": "Phase 0: same GGUF, same 4,000-token agent prompt, SpareCore server mode versus your current path — time-to-first-token, tokens per second, memory watched live. Phase 1: twenty fixed tasks scored for answer agreement; speed without agreement fails the trial. Phase 2, only if both hold: wire it as the local executor behind your existing client, since the OpenAI-compatible surface makes that a configuration change, and keep the old runtime one switch away. Mind the platform note throughout — Windows with NVIDIA gets 0.1.28 today, Linux trials run 0.1.27 — and re-run Phase 0 when the Linux build catches up before drawing final conclusions."
+        }
+      ],
+      "checklist": [
+        "Confirm your platform: 0.1.28 is Windows+NVIDIA; Linux is still 0.1.27 — know which you are testing.",
+        "Run the same Qwen GGUF and ~4,000-token agent prompt through SpareCore server mode vs your current path.",
+        "Measure time-to-first-token, tok/s and memory — then score answer agreement on 20 fixed tasks.",
+        "Watch KV cache size past 4,096 tokens to verify the 4-bit cache claim on your model.",
+        "Keep llama.cpp/Ollama as fallback; promote SpareCore only if agreement holds, not just speed."
+      ],
+      "caveats": "We have not run SpareCore; this is based on the release material read January 1, 2027. All performance figures are the author's, from a single test laptop (GTX 1650 4GB, 8GB RAM), and the 2-bit default model is less accurate than higher-bit options. Version 0.1.28 is Windows with NVIDIA only, Linux remains on 0.1.27, and the Qwen4 family is not yet supported. Replicate prompt-reading speed and answer agreement on your hardware before adopting.",
+      "source_name": "AvichalKhanna/sparecore on GitHub",
+      "source_url": "https://github.com/AvichalKhanna/sparecore/releases/tag/v0.1.28"
+    },
+    {
       "slug": "silent-tool-failures-fictional-test",
       "date": "2027-01-01",
       "category": "Tools",
